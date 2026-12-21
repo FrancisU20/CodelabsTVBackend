@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Issuer:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  RuntimeBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: CodelabsTvRuntimeBoundary
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [ecr:GetAuthorizationToken, ecs:DescribeTasks, ecs:StopTask]
+            Resource: '*'
+          - Effect: Allow
+            Action: [ecr:GetDownloadUrlForLayer, ecr:BatchGetImage, ecr:BatchCheckLayerAvailability]
+            Resource: !Sub 'arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/codelabs-tv-validator'
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/codelabs/tv/*'
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject]
+            Resource: !Sub 'arn:aws:s3:::codelabs-tv-${AWS::AccountId}/catalog/*'
+          - Effect: Allow
+            Action: [elasticfilesystem:ClientMount, elasticfilesystem:ClientWrite]
+            Resource: !Sub 'arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/*'
+          - Effect: Allow
+            Action: ecs:RunTask
+            Resource: !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/codelabs-tv-validator:*'
+          - Effect: Allow
+            Action: [events:PutTargets, events:PutRule, events:DescribeRule]
+            Resource: !Sub 'arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/StepFunctionsGetEventsForECSTaskRule'
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntimeTask*'
+            Condition:
+              StringEquals:
+                iam:PassedToService: ecs-tasks.amazonaws.com
+          - Effect: Allow
+            Action: states:StartExecution
+            Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:codelabs-tv-daily'
+  Delivery:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CodelabsTvGithubDelivery
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref Issuer
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:FrancisU20@97714806/CodelabsTVBackend@1505845114:ref:refs/heads/master
+      Policies:
+        - PolicyName: PublishCatalogService
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [cloudformation:CreateChangeSet, cloudformation:DescribeChangeSet, cloudformation:DeleteChangeSet, cloudformation:ExecuteChangeSet, cloudformation:DescribeStackEvents, cloudformation:DescribeStacks, cloudformation:GetTemplate, cloudformation:GetTemplateSummary]
+                Resource:
+                  - !Sub 'arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/CodelabsTvRegistry/*'
+                  - !Sub 'arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/CodelabsTvCatalog/*'
+              - Effect: Allow
+                Action: iam:CreateRole
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntime*'
+                Condition:
+                  ArnEquals:
+                    iam:PermissionsBoundary: !Ref RuntimeBoundary
+              - Effect: Allow
+                Action: [iam:GetRole, iam:GetRolePolicy, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:DeleteRole, iam:TagRole, iam:UntagRole, iam:ListRolePolicies, iam:ListAttachedRolePolicies, iam:UpdateAssumeRolePolicy]
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntime*'
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntime*'
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: [ecs-tasks.amazonaws.com, states.amazonaws.com, scheduler.amazonaws.com]
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-service-role/*'
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName: [ecs.amazonaws.com, elasticfilesystem.amazonaws.com]
+              - Effect: Allow
+                Action: [ecr:GetAuthorizationToken, ec2:DescribeVpcs, ec2:DescribeSubnets, ec2:DescribeNetworkInterfaces, ec2:DescribeAvailabilityZones, ec2:DescribeSecurityGroups, ec2:DescribeSecurityGroupRules, ec2:DescribeAccountAttributes, ecs:RegisterTaskDefinition, ecs:DescribeTaskDefinition, ecs:DeregisterTaskDefinition, ecs:DescribeClusters, ecs:ListTagsForResource]
+                Resource: '*'
+              - Effect: Allow
+                Action: [ec2:CreateSecurityGroup, ec2:AuthorizeSecurityGroupEgress, ec2:AuthorizeSecurityGroupIngress, ec2:RevokeSecurityGroupEgress, ec2:RevokeSecurityGroupIngress, ec2:DeleteSecurityGroup, ec2:CreateTags, ec2:DeleteTags]
+                Resource: [!Sub 'arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*', !Sub 'arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group-rule/*', !Sub 'arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-066447ead77bd75a6']
+              - Effect: Allow
+                Action: [ecr:CreateRepository, ecr:DescribeRepositories, ecr:DescribeImages, ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:InitiateLayerUpload, ecr:UploadLayerPart, ecr:CompleteLayerUpload, ecr:PutImage, ecr:PutLifecyclePolicy, ecr:GetLifecyclePolicy, ecr:GetRepositoryPolicy, ecr:ListTagsForResource, ecr:TagResource, ecr:UntagResource, ecr:PutImageTagMutability]
+                Resource: !Sub 'arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/codelabs-tv-validator'
+              - Effect: Allow
+                Action: [ecs:CreateCluster, ecs:DeleteCluster, ecs:UpdateCluster, ecs:TagResource, ecs:UntagResource]
+                Resource: [!Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:cluster/codelabs-tv', !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/codelabs-tv-validator*']
+              - Effect: Allow
+                Action: [elasticfilesystem:CreateFileSystem, elasticfilesystem:CreateAccessPoint, elasticfilesystem:CreateMountTarget, elasticfilesystem:CreateTags, elasticfilesystem:Describe*, elasticfilesystem:ListTagsForResource, elasticfilesystem:TagResource, elasticfilesystem:UntagResource, elasticfilesystem:PutFileSystemPolicy, elasticfilesystem:DeleteAccessPoint, elasticfilesystem:DeleteMountTarget, elasticfilesystem:ModifyMountTargetSecurityGroups, elasticfilesystem:UpdateFileSystem, elasticfilesystem:PutBackupPolicy, ec2:CreateNetworkInterface, ec2:DeleteNetworkInterface, ec2:ModifyNetworkInterfaceAttribute, ec2:DescribeNetworkInterfaceAttribute]
+                Resource: '*'
+              - Effect: Allow
+                Action: [s3:CreateBucket, s3:GetBucket*, s3:GetLifecycleConfiguration, s3:GetEncryptionConfiguration, s3:ListBucket, s3:PutBucketPublicAccessBlock, s3:PutBucketPolicy, s3:DeleteBucketPolicy, s3:PutBucketVersioning, s3:PutEncryptionConfiguration, s3:PutLifecycleConfiguration, s3:PutBucketTagging, s3:PutBucketOwnershipControls]
+                Resource: !Sub 'arn:aws:s3:::codelabs-tv-${AWS::AccountId}'
+              - Effect: Allow
+                Action: [cloudfront:CreateDistribution, cloudfront:GetDistribution*, cloudfront:UpdateDistribution, cloudfront:DeleteDistribution, cloudfront:TagResource, cloudfront:UntagResource, cloudfront:ListTagsForResource, cloudfront:CreateOriginAccessControl, cloudfront:GetOriginAccessControl*, cloudfront:UpdateOriginAccessControl, cloudfront:DeleteOriginAccessControl, cloudfront:CreatePublicKey, cloudfront:GetPublicKey*, cloudfront:UpdatePublicKey, cloudfront:DeletePublicKey, cloudfront:CreateKeyGroup, cloudfront:GetKeyGroup*, cloudfront:UpdateKeyGroup, cloudfront:DeleteKeyGroup, logs:DescribeLogGroups]
+                Resource: '*'
+              - Effect: Allow
+                Action: [logs:CreateLogGroup, logs:PutRetentionPolicy, logs:ListTagsForResource, logs:TagResource, logs:UntagResource]
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/codelabs/tv/*'
+              - Effect: Allow
+                Action: [states:CreateStateMachine, states:DescribeStateMachine, states:UpdateStateMachine, states:DeleteStateMachine, states:TagResource, states:UntagResource, states:ListTagsForResource]
+                Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:codelabs-tv-daily'
+              - Effect: Allow
+                Action: [scheduler:CreateSchedule, scheduler:UpdateSchedule, scheduler:GetSchedule, scheduler:DeleteSchedule]
+                Resource: !Sub 'arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/codelabs-tv-daily'
+              - Effect: Allow
+                Action: [budgets:ViewBudget, budgets:ModifyBudget, budgets:TagResource, budgets:UntagResource, budgets:ListTagsForResource]
+                Resource: !Sub 'arn:aws:budgets::${AWS::AccountId}:budget/codelabs-tv-monthly'
+              - Effect: Allow
+                Action: ssm:PutParameter
+                Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/codelabs/tv/signing/*'
+                Condition:
+                  StringEquals:
+                    ssm:Overwrite: 'false'
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/codelabs/tv/signing/public'

@@ -2,12 +2,18 @@ import ipaddress
 import re
 import socket
 import subprocess
-from functools import lru_cache
-from threading import BoundedSemaphore
+from collections.abc import Iterator
+from concurrent.futures import Future
+from contextlib import contextmanager
+from math import isinf
+from threading import BoundedSemaphore, Lock, Thread
 from urllib.parse import parse_qs, urlsplit
+from weakref import WeakValueDictionary
+
+from budget import remaining, require
 
 MAX_BYTES = 10 * 1024 * 1024
-ROOT_KEYS = re.compile(r"token|auth|password|user|username|pass|jwt|session|key|sig|signature|(?:x[-_]?)?api[-_]?key|access[-_]?token|x-amz-.*", re.I)
+ROOT_KEYS = re.compile(r"token|auth|password|user|username|pass|jwt|session|key|sig|signature|(?:x[-_]?)?api[-_]?key|access[-_]?token|x-amz-.*", re.IGNORECASE)
 DOMAIN = re.compile(r"[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+")
 HOST_LIMIT = 3
 RESTRICTED_STATUSES = frozenset({403, 451})
@@ -30,9 +36,53 @@ ECUAVISA_ORIGIN = f"https://dai.google.com/linear/hls/event/{ECUAVISA_EVENT}/mas
 ECUAVISA_PATH = re.compile(f"/linear/hls/pa/event/{ECUAVISA_EVENT}/stream/[a-zA-Z0-9:-]+/master[.]m3u8")
 
 
-@lru_cache(maxsize=8192)
+WORKERS = 15
+TRANSFERS = BoundedSemaphore(WORKERS)
+LOOKUPS = BoundedSemaphore(WORKERS)
+DOMAINS: WeakValueDictionary[str, BoundedSemaphore] = WeakValueDictionary()
+DOMAIN_LOCK = Lock()
+
+
 def slots(host: str) -> BoundedSemaphore:
-    return BoundedSemaphore(HOST_LIMIT)
+    with DOMAIN_LOCK:
+        semaphore = DOMAINS.get(host)
+        if semaphore is None:
+            semaphore = BoundedSemaphore(HOST_LIMIT)
+            DOMAINS[host] = semaphore
+        return semaphore
+
+
+@contextmanager
+def acquire(semaphore: BoundedSemaphore) -> Iterator[None]:
+    timeout = remaining()
+    if not semaphore.acquire(timeout=None if isinf(timeout) else timeout):
+        require()
+        raise TimeoutError
+    try:
+        yield
+    finally:
+        semaphore.release()
+
+
+def resolve(host: str) -> str:
+    answer: Future[str] = Future()
+
+    def lookup() -> None:
+        try:
+            answer.set_result(socket.gethostbyname(host))
+        except (OSError, UnicodeError) as failure:
+            answer.set_exception(failure)
+        finally:
+            LOOKUPS.release()
+
+    if not LOOKUPS.acquire(timeout=remaining(4)):
+        require()
+        raise TimeoutError
+    Thread(target=lookup, daemon=True).start()
+    try:
+        return answer.result(timeout=remaining(4))
+    finally:
+        require()
 
 
 def allowed(address: str, root: bool = False) -> bool:
@@ -72,30 +122,41 @@ def redirect(source: str, destination: str, status: int) -> bool:
     return (origin.hostname or "").endswith(".tsv2.amagi.tv") and host.endswith(".amagi.tv")
 
 
-def retrieve(address: str, limit: int = MAX_BYTES, hops: int = 2) -> tuple[bytes, str]:
-    if not allowed(address):
-        raise ValueError("policy")
+def transfer(address: str, limit: int, duration: int = 8, retries: int = 0) -> tuple[bytes, int, str, int]:
     target = urlsplit(address)
     host = target.hostname or ""
     port = target.port or (443 if target.scheme == "https" else 80)
-    resolved = socket.gethostbyname(host)
-    endpoint = ipaddress.ip_address(resolved)
-    if not endpoint.is_global or endpoint.is_multicast:
-        raise ValueError("private")
-    params = ["/usr/bin/curl", "-q", "-gs", "--noproxy", "*", "--proto", "=http,https",
-              "--max-time", "8", "--connect-timeout", "4", "--max-filesize", str(limit),
-              "--resolve", f"{host}:{port}:{resolved}", "-w", r"\n%{http_code}\n%{redirect_url}", "--config", "-"]
-    with slots(host):
-        transfer = subprocess.run(params, input=f'url = "{address.replace(chr(34), "%22")}"\n'.encode(),
-                                  capture_output=True, timeout=12)
-    payload, code, location = transfer.stdout.rsplit(b"\n", 2)
-    status = int(code)
+    with acquire(slots(host)), acquire(TRANSFERS):
+        resolved = resolve(host)
+        endpoint = ipaddress.ip_address(resolved)
+        if not endpoint.is_global or endpoint.is_multicast:
+            raise ValueError("private")
+        timeout = remaining(duration * (retries + 1) + 4)
+        params = ["/usr/bin/curl", "-q", "-gs", "--noproxy", "*", "--proto", "=http,https",
+                  "--max-time", str(min(duration, timeout)), "--connect-timeout", "4", "--max-filesize", str(limit),
+                  "--retry", str(retries), "--resolve", f"{host}:{port}:{resolved}",
+                  "-w", r"\n%{http_code}\n%{redirect_url}", "--config", "-"]
+        try:
+            completed = subprocess.run(params, input=f'url = "{address.replace(chr(34), "%22")}"\n'.encode(),
+                                       capture_output=True, timeout=timeout, check=False)
+        finally:
+            require()
+    payload, code, location = completed.stdout.rsplit(b"\n", 2)
+    if len(payload) > limit:
+        raise ValueError("oversized_transfer")
+    return payload, int(code), location.decode(), completed.returncode
+
+
+def retrieve(address: str, limit: int = MAX_BYTES, hops: int = 2) -> tuple[bytes, str]:
+    if not allowed(address):
+        raise ValueError("policy")
+    payload, status, location, error = transfer(address, limit)
     if status in RESTRICTED_STATUSES:
         raise ValueError(f"http_{status}")
-    if transfer.returncode:
-        raise ValueError(f"curl_{transfer.returncode}")
-    if status in {301, 302, 303, 307, 308} and hops and redirect(address, location.decode(), status):
-        return retrieve(location.decode(), limit, hops - 1)
+    if error:
+        raise ValueError(f"curl_{error}")
+    if status in {301, 302, 303, 307, 308} and hops and redirect(address, location, status):
+        return retrieve(location, limit, hops - 1)
     if status != 200:
         raise ValueError(f"http_{status}")
     return payload, address

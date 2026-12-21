@@ -3,6 +3,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from re import fullmatch
 
+from state_files import current_file, replace_bytes
+
 FAILURE_LIMIT = 3
 REGIONAL = -1
 DAY = timedelta(days=1)
@@ -17,6 +19,7 @@ class History:
 
     @classmethod
     def load(cls, path: Path) -> "History":
+        path = current_file(path)
         if not path.exists():
             return cls()
         header, *rows = path.read_text(encoding="ascii").splitlines()
@@ -35,9 +38,7 @@ class History:
     def save(self, path: Path) -> None:
         lines = [f"{FORMAT} {self.day.isoformat()} {len(self.misses)}"]
         lines.extend(f"{key} {count} {int(key in self.pending)}" for key, count in self.misses.items())
-        staged = path.with_suffix(".part")
-        staged.write_text("\n".join(lines) + "\n", encoding="ascii")
-        staged.replace(path)
+        replace_bytes(path, ("\n".join(lines) + "\n").encode("ascii"))
 
     def advance(self, today: date, failed: set[str], restricted: set[str]) -> "History":
         if today <= self.day:

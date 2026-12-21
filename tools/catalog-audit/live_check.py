@@ -3,18 +3,20 @@ import re
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextvars import copy_context
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import BoundedSemaphore
 
 import av
 import m3u8
 
 from broadcast import EXCLUDED, Broadcast
-from media_request import allowed, retrieve
+from media_request import WORKERS, acquire, allowed, retrieve
 from sample import Sample
 
 MANIFEST_LIMIT = 1024 * 1024
-WORKERS = 15
+MEASUREMENTS = BoundedSemaphore(WORKERS)
 VIDEO_CODECS = {"h264", "hevc", "mpeg2video", "vp9", "av1"}
 AUDIO_CODECS = {"aac", "mp3", "ac3", "eac3", "opus", "mp2"}
 av.logging.set_level(av.logging.PANIC)
@@ -121,7 +123,8 @@ def measure(channel: Broadcast, marker_only: bool = False) -> Sample:
     start = time.monotonic()
     sample = Sample(0, 0, datetime.now(UTC).isoformat(timespec="seconds"))
     try:
-        examine(channel, sample, marker_only)
+        with acquire(MEASUREMENTS):
+            examine(channel, sample, marker_only)
     except av.FFmpegError as failure:
         sample.failure = type(failure).__name__
     except ValueError as failure:
@@ -134,8 +137,8 @@ def measure(channel: Broadcast, marker_only: bool = False) -> Sample:
 
 
 def audit(channels: list[Broadcast], path: Path, workers: int = WORKERS, marker_only: bool = False) -> dict[str, Sample]:
-    with ThreadPoolExecutor(max_workers=workers) as pool, path.open("w", encoding="utf-8") as ledger:
-        jobs = {pool.submit(measure, channel, marker_only): channel for channel in channels}
+    with ThreadPoolExecutor(max_workers=min(workers, WORKERS)) as pool, path.open("w", encoding="utf-8") as ledger:
+        jobs = {pool.submit(copy_context().run, measure, channel, marker_only): channel for channel in channels}
 
         def record(station: Broadcast, sample: Sample) -> Sample:
             fields = (station.guide, station.fingerprint, sample.failure or "ok", sample.codec,

@@ -15,7 +15,7 @@ def download(folder: Path, label: str) -> str:
     command = ["curl", "-sL", "--proto", "=https", "--max-time", "40", "--retry", "1",
                "--max-redirs", "3", "--max-filesize", "50000000", "-o", str(destination),
                "-w", "%{http_code}", DIRECTORIES[label]]
-    transfer = subprocess.run(command, capture_output=True, text=True, timeout=100)
+    transfer = subprocess.run(command, capture_output=True, text=True, timeout=100, check=False)
     if transfer.returncode or transfer.stdout != "200":
         return f"{label} HTTP {transfer.stdout} · curl {transfer.returncode}"
     content = destination.read_text(encoding="utf-8-sig", errors="replace")

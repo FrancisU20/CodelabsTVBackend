@@ -1,0 +1,13 @@
+export const account = "042906007584";
+export const region = "us-east-1";
+export const environment = { account, region };
+export const registry = "codelabs-tv-validator";
+export const bucket = "codelabs-tv-" + account;
+export const database = "/mnt/catalog";
+export const clusterName = "codelabs-tv";
+export const dailyName = "codelabs-tv-daily";
+export const vpc = "vpc-066447ead77bd75a6";
+export const subnet = "subnet-0429c2a0675fb955d";
+export const logGroup = "/codelabs/tv/validator";
+export const boundary = "arn:aws:iam::" + account + ":policy/CodelabsTvRuntimeBoundary";
+export const repositoryArn = "arn:aws:ecr:" + region + ":" + account + ":repository/" + registry;

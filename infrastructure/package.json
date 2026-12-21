@@ -1,0 +1,16 @@
+{
+  "name": "codelabs-tv-infrastructure",
+  "private": true,
+  "scripts": {
+    "synth": "tsc && node dist/app.js",
+    "test": "npm run synth && node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "^10.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3"
+  }
+}

@@ -12,3 +12,13 @@ status.txt
 begin.txt
 end.txt
 /tools/catalog-audit/generated/
+cycles/
+versions/
+private/
+public/
+current
+legacy.m3u
+
+/infrastructure/node_modules/
+/infrastructure/dist/
+/infrastructure/cdk.out/

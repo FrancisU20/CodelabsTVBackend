@@ -18,8 +18,7 @@ const repository = new ecr.CfnRepository(images, "Images", {
 repository.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
 const service = stack("CodelabsTvCatalog");
-distribution(service);
-schedule(service);
+schedule(service, distribution(service));
 new costs.CfnBudget(service, "MonthlyBudget", {
     budget: { budgetName: "codelabs-tv-monthly", budgetType: "COST", timeUnit: "MONTHLY",
         budgetLimit: { amount: 3, unit: "USD" } },

@@ -1,0 +1,84 @@
+import base64
+import hashlib
+import json
+import os
+import sys
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+import boto3
+from botocore.exceptions import ClientError
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+
+from device_access import DeviceAccess
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
+
+REGISTRY = "private/devices.json"
+REGISTRY_LIMIT = 32768
+PARAMETER = "/codelabs/tv/signing/private"
+PREFIX = "catalog/daily/renewals"
+
+
+def enrolled(payload: bytes) -> list[bytes]:
+    if len(payload) > REGISTRY_LIMIT:
+        raise ValueError("registry_size")
+    entries = json.loads(payload)
+    if not isinstance(entries, list) or not all(isinstance(entry, str) for entry in entries):
+        raise ValueError("invalid_registry")
+    devices = [base64.b64decode(entry, validate=True) for entry in entries]
+    if len(set(devices)) != len(devices):
+        raise ValueError("duplicate_device")
+    return devices
+
+
+def signer() -> DeviceAccess:
+    parameter = boto3.client("ssm").get_parameter(Name=PARAMETER, WithDecryption=True)
+    private = serialization.load_pem_private_key(parameter["Parameter"]["Value"].encode(), password=None)
+    if not isinstance(private, rsa.RSAPrivateKey):
+        raise ValueError("invalid_signer")
+    return DeviceAccess(os.environ["CATALOG_DOMAIN"], os.environ["READER_KEY_ID"], private)
+
+
+@dataclass(frozen=True)
+class Renewal:
+    client: "S3Client"
+    bucket: str
+    access: DeviceAccess
+    issued: datetime
+
+    def publish(self, device: bytes) -> bool:
+        name = f"{PREFIX}/{hashlib.sha256(device).hexdigest()}.bin"
+        encrypted = self.access.seal(device, self.issued)
+        day = self.issued.date().isoformat()
+        try:
+            self.client.put_object(Bucket=self.bucket, Key=name, Body=encrypted, IfNoneMatch="*",
+                                   Metadata={"issued": day}, CacheControl="private, no-store")
+            return True
+        except ClientError as failure:
+            if failure.response["Error"]["Code"] != "PreconditionFailed":
+                raise
+        prior = self.client.head_object(Bucket=self.bucket, Key=name)
+        if prior["Metadata"]["issued"] >= day:
+            return False
+        self.client.put_object(Bucket=self.bucket, Key=name, Body=encrypted, IfMatch=prior["ETag"],
+                               Metadata={"issued": day}, CacheControl="private, no-store")
+        return True
+
+    def run(self) -> None:
+        registry = self.client.get_object(Bucket=self.bucket, Key=REGISTRY)
+        with registry["Body"] as stream:
+            devices = enrolled(stream.read(REGISTRY_LIMIT + 1))
+        written = sum(map(self.publish, devices))
+        print(json.dumps({"stage": "renewed", "devices": len(devices), "written": written}))
+
+
+if __name__ == "__main__":
+    try:
+        Renewal(boto3.client("s3"), os.environ["CATALOG_BUCKET"], signer(), datetime.now(UTC)).run()
+    except Exception as failure:
+        print(json.dumps({"stage": "renewal_failed", "error": type(failure).__name__}))
+        sys.exit(1)

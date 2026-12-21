@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { Resources: resources } = require("../cdk.out/CodelabsTvCatalog.template.json");
+const { Resources: resources, Outputs: outputs } = require("../cdk.out/CodelabsTvCatalog.template.json");
 const { Properties: schedule } = resources.DailySchedule;
 
 test("schedule_daily_preservesEcuadorWallTimeAndOriginalEvent", () => {
@@ -31,4 +31,24 @@ test("budget_production_notifiesOnThreeDollars", () => {
     assert.deepEqual(budget.Budget.BudgetLimit, { Amount: 3, Unit: "USD" });
     assert.equal(budget.Budget.TimeUnit, "MONTHLY");
     assert.equal(budget.NotificationsWithSubscribers[0].Notification.Threshold, 100);
+});
+
+test("renewal_isolatedSigner_excludesHistoryAndValidatorCredentials", () => {
+    const renewal = resources.Renewal.Properties;
+    const environment = renewal.ContainerDefinitions[0].Environment;
+    assert.deepEqual(environment.find(entry => entry.Name === "CATALOG_DOMAIN").Value, outputs.CatalogDomain.Value);
+    assert.deepEqual(environment.find(entry => entry.Name === "READER_KEY_ID").Value, outputs.ReaderKeyId.Value);
+    assert.equal(renewal.Volumes, undefined);
+    assert.deepEqual(renewal.ContainerDefinitions[0].EntryPoint, ["python", "renewal.py"]);
+    assert.deepEqual(renewal.TaskRoleArn, { "Fn::GetAtt": ["TaskRenewal", "Arn"] });
+    assert.match(JSON.stringify(resources.TaskRenewal.Properties.Policies), /ssm:GetParameter/);
+    assert.doesNotMatch(JSON.stringify(resources.Task.Properties.Policies), /ssm:|renewals|private\/devices/);
+});
+
+test("schedule_renewalFailure_stillSelectsDailyValidation", () => {
+    const states = resources.DailyWorkflow.Properties.Definition.States;
+    const branch = states[states.Renew.Catch[0].Next];
+    assert.equal(branch.Choices.find(choice => choice.StringEquals === "daily").Next, "Validate");
+    assert.equal(states.Select.Choices.find(choice => choice.StringEquals === "verify").Next, "Validate");
+    assert.equal(states[states.Validate.Next].Choices[0].Next, "RenewalFailed");
 });

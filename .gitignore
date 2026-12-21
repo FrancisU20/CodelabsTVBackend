@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+.venv/
+.ruff_cache/
+.pytest_cache/
+*.part
+*.tsv
+maintenance.lock
+verified.txt
+delivered.txt
+status.txt
+begin.txt
+end.txt
+/tools/catalog-audit/generated/

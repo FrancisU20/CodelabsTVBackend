@@ -1,0 +1,452 @@
+[
+  {
+    "identity": "EcuadorTV.ec@SD",
+    "number": 1,
+    "name": "Ecuador TV",
+    "request": "",
+    "country": "EC",
+    "group": "General",
+    "logo": "https://i.imgur.com/hj6EYwe.png",
+    "addresses": [
+      "https://video-eu1.streamerr.co/hls/s64029a8fdf/live.m3u8"
+    ],
+    "origin": "PROVIDERS.md",
+    "approved": true
+  },
+  {
+    "identity": "UTV.ec@SD",
+    "number": 2,
+    "name": "UTV",
+    "request": "",
+    "country": "EC",
+    "group": "Educación",
+    "logo": "https://i.imgur.com/KcdrOFh.jpg",
+    "addresses": [
+      "https://streaming.utn.edu.ec/hls/canal1.m3u8"
+    ],
+    "origin": "PROVIDERS.md",
+    "approved": true
+  },
+  {
+    "identity": "OromarTV.ec@SD",
+    "number": 3,
+    "name": "Oromar TV",
+    "request": "Oromar TV",
+    "country": "EC",
+    "group": "Entretenimiento",
+    "logo": "https://oromartv.com/images/OTV400.png",
+    "addresses": [
+      "https://stream.oromar.tv/hls/oromartv_hi/index.m3u8"
+    ],
+    "origin": "PROVIDERS.md",
+    "approved": true
+  },
+  {
+    "identity": "TVLegislativa.ec@SD",
+    "number": 4,
+    "name": "TV Legislativa",
+    "request": "",
+    "country": "EC",
+    "group": "Noticias",
+    "logo": "https://i.imgur.com/3Y6Lp5l.png",
+    "addresses": [
+      "https://streamingav.asambleanacional.gob.ec/hls/stream.m3u8"
+    ],
+    "origin": "PROVIDERS.md",
+    "approved": true
+  },
+  {
+    "identity": "HechosEcuador.ec@SD",
+    "number": 5,
+    "name": "Hechos Ecuador",
+    "request": "",
+    "country": "EC",
+    "group": "Noticias",
+    "logo": "https://hechosecuador.com/logo20232.png",
+    "addresses": [
+      "https://online.hechosecuador.com:5443/WebRTCApp/streams/hechosecuador.m3u8"
+    ],
+    "origin": "PROVIDERS.md",
+    "approved": true
+  },
+  {
+    "identity": "DW.de@Espanol",
+    "number": 6,
+    "name": "DW Español",
+    "request": "",
+    "country": "DE",
+    "group": "Noticias",
+    "logo": "https://www.dw.com/images/icons/favicon-180x180.png",
+    "addresses": [
+      "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8"
+    ],
+    "origin": "PROVIDERS.md",
+    "approved": true
+  },
+  {
+    "identity": "France24.fr@Spanish",
+    "number": 7,
+    "name": "France 24 Español",
+    "request": "",
+    "country": "FR",
+    "group": "Noticias",
+    "logo": "https://www.france24.com/apple-touch-icon.png",
+    "addresses": [
+      "https://live.france24.com/hls/live/2037220-b/F24_ES_HI_HLS/master_5000.m3u8"
+    ],
+    "origin": "PROVIDERS.md",
+    "approved": true
+  },
+  {
+    "identity": "RTS.ec@SD",
+    "number": 8,
+    "name": "RTS",
+    "request": "RTS",
+    "country": "EC",
+    "group": "Entretenimiento",
+    "logo": "https://i.imgur.com/PML8cJA.png",
+    "addresses": [
+      "https://ddycmnicl95kp.cloudfront.net/live/8v2lejdra382/master.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "CanalUno.ec@SD",
+    "number": 9,
+    "name": "Canal Uno",
+    "request": "Canal Uno Ecuador",
+    "country": "EC",
+    "group": "Entretenimiento",
+    "logo": "https://canalunoecuador.com/wp-content/uploads/2023/04/UNO-LOGO-300x96.png",
+    "addresses": [
+      "https://stmv3.voxtvhd.com.br/sonorama/sonorama/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "Ecuavisa.ec@Guayaquil",
+    "number": 10,
+    "name": "Ecuavisa Guayaquil",
+    "request": "Ecuavisa",
+    "country": "EC",
+    "group": "General",
+    "logo": "https://i.imgur.com/Hl5wowk.png",
+    "addresses": [
+      "https://dai.google.com/linear/hls/event/GyPkTVDZSXGhpOvxPK7m2g/master.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "Enlace.cr@SD",
+    "number": 11,
+    "name": "Enlace TV",
+    "request": "Enlace TV",
+    "country": "CR",
+    "group": "Religión",
+    "logo": "https://www.enlace.org/wp-content/uploads/2020/10/logoEnlace.png",
+    "addresses": [
+      "https://livecdnusa.enlace.plus/enlace/master.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "RTenEspanol.ru@SD",
+    "number": 12,
+    "name": "RT en Español",
+    "request": "RT en Español",
+    "country": "RU",
+    "group": "Noticias",
+    "logo": "https://actualidad-rt.com/static/img/logo112x112.png",
+    "addresses": [
+      "https://rt-esp.rttv.com/dvr/rtesp/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "24Horas.es@SD",
+    "number": 13,
+    "name": "RTVE 24 Horas",
+    "request": "",
+    "country": "ES",
+    "group": "Noticias",
+    "logo": "https://i.ibb.co/21sXZ3GT/24h.png",
+    "addresses": [
+      "https://rtvelivestream.rtve.es/rtvesec/24h/24h_main_dvr.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "La2.es@SD",
+    "number": 14,
+    "name": "RTVE La 2",
+    "request": "La 2",
+    "country": "ES",
+    "group": "General",
+    "logo": "https://i.ibb.co/rfsr9PSh/La-2.png",
+    "addresses": [
+      "https://rtvelivestream.rtve.es/rtvesec/la2/la2_main.m3u8",
+      "https://rtvelivestream.rtve.es/rtvesec/la2/la2_main_dvr.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "ColimdoTV.do@SD",
+    "number": 15,
+    "name": "Colimdo TV",
+    "request": "",
+    "country": "DO",
+    "group": "Deportes",
+    "logo": "https://i.imgur.com/ZeUgLCa.png",
+    "addresses": [
+      "https://edge.livestreaminggroup.info/colimdotvlive/index.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "DTPlay.bo@SD",
+    "number": 16,
+    "name": "DT Play",
+    "request": "",
+    "country": "BO",
+    "group": "Deportes",
+    "logo": "https://www.deportetotal.com.bo/wp-content/themes/deporte-total-news/assets/images/logo-white.png",
+    "addresses": [
+      "https://stmv1.deportetotal.com.bo/demo/demo/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "VinxTV.es@SD",
+    "number": 17,
+    "name": "Vinx Televisión",
+    "request": "",
+    "country": "ES",
+    "group": "Noticias;Deportes;Entretenimiento",
+    "logo": "https://vinxtv.es/assets/brand/vinx-bug.png",
+    "addresses": [
+      "https://live.enfoque.media/hls/vinxtv/master.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "RCNMas.co@SD",
+    "number": 18,
+    "name": "RCN Más",
+    "request": "",
+    "country": "CO",
+    "group": "Entretenimiento",
+    "logo": "https://i.imgur.com/MJzuRAN.png",
+    "addresses": [
+      "https://rcntv-rcnmas-1-us.plex.wurl.tv/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.latinoamerica",
+    "number": 19,
+    "name": "Canela.TV Latinoamérica",
+    "request": "",
+    "country": "US",
+    "group": "Entretenimiento",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA872/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c108-canelatv-international-7664.playouts.now.amagi.tv/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "ITVDeportes.mx@SD",
+    "number": 20,
+    "name": "ITV Deportes",
+    "request": "",
+    "country": "MX",
+    "group": "Deportes",
+    "logo": "https://i.ibb.co/kVXkn0W4/0-16x9-3.png",
+    "addresses": [
+      "https://amg01602-amg01602c3-canelatv-international-8324.playouts.now.amagi.tv/playlist/amg01602-themahqfrancefast-itvdeportes-canelatvinternational/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "AztecaInternacional.mx@SD",
+    "number": 21,
+    "name": "Azteca Internacional",
+    "request": "",
+    "country": "MX",
+    "group": "Entretenimiento",
+    "logo": "https://i.ibb.co/tpZCM4Ly/Azteca-Internacional2024.png",
+    "addresses": [
+      "https://amg00658-amg00658c54-canelatv-international-5364.playouts.now.amagi.tv/playlist/amg00658-canelamediafast-mundotvaztecaappta-canelatvinternational/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "Novelisima.us@SD",
+    "number": 22,
+    "name": "Novelísima",
+    "request": "",
+    "country": "US",
+    "group": "Series",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA901/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c60-canelatv-international-5442.playouts.now.amagi.tv/playlist/amg00658-canelamediafast-novelisimaappta-canelatvinternational/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.pasionlatina",
+    "number": 23,
+    "name": "Canela Pasión Latina",
+    "request": "",
+    "country": "US",
+    "group": "Series",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA877/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c99-canelatv-international-7218.playouts.now.amagi.tv/playlist/amg00658-canelamediafast-pasionlatina-canelatvinternational/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.pasionturca",
+    "number": 24,
+    "name": "Canela Pasión Turca",
+    "request": "",
+    "country": "US",
+    "group": "Series",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA979/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c100-canelatv-international-7939.playouts.now.amagi.tv/playlist/amg00658-canelamediafast-pasionturca-canelatvinternational/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.accionmexicana",
+    "number": 25,
+    "name": "Canela Acción Mexicana",
+    "request": "",
+    "country": "US",
+    "group": "Cine",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA881/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c104-canelatv-international-7980.playouts.now.amagi.tv/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.narcodrama",
+    "number": 26,
+    "name": "Canela Narco Drama",
+    "request": "",
+    "country": "US",
+    "group": "Series",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA876/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c13-canelatv-international-7229.playouts.now.amagi.tv/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.clasicos",
+    "number": 27,
+    "name": "Canela Clásicos",
+    "request": "",
+    "country": "US",
+    "group": "Cine",
+    "logo": "https://i.ibb.co/whRrKDwH/0-16x9.png",
+    "addresses": [
+      "https://amg00658-amg00658c9-canelatv-international-7219.playouts.now.amagi.tv/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.segunda",
+    "number": 28,
+    "name": "Canela.TV 2",
+    "request": "",
+    "country": "US",
+    "group": "Entretenimiento",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA872/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c12-canelatv-international-7977.playouts.now.amagi.tv/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "canela.seasonal",
+    "number": 29,
+    "name": "Canela Seasonal",
+    "request": "",
+    "country": "US",
+    "group": "Entretenimiento",
+    "logo": "https://image-resizer-cloud-cdn.cms.api.canela.tv/image/3052A289-026D-43E2-A4E5-577140AAA962/0-16x9.jpg?width=160&updatedTime=0&dt=Web",
+    "addresses": [
+      "https://amg00658-amg00658c49-canelatv-international-7982.playouts.now.amagi.tv/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "MrBeanAnimated.uk@ES",
+    "number": 30,
+    "name": "Mr. Bean animado",
+    "request": "Mr. Bean La Serie Animada 24/7",
+    "country": "ES",
+    "group": "Infantil",
+    "logo": "",
+    "addresses": [
+      "https://amg00627-amg00627c30-rakuten-es-3990.playouts.now.amagi.tv/playlist/amg00627-banijayfast-mrbeanescc-rakutenes/playlist.m3u8"
+    ],
+    "origin": "CHANNELS.md",
+    "approved": true
+  },
+  {
+    "identity": "La1.es@SD",
+    "number": 31,
+    "name": "RTVE La 1",
+    "request": "La 1",
+    "country": "ES",
+    "group": "General",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/La_1_2026.svg/500px-La_1_2026.svg.png",
+    "addresses": [
+      "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main.m3u8",
+      "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8"
+    ],
+    "origin": "https://www.rtve.es/play/videos/directo/la-1/",
+    "approved": true
+  },
+  {
+    "identity": "OromarTVPlus.ec@SD",
+    "number": 32,
+    "name": "Oromar TV+",
+    "request": "",
+    "country": "EC",
+    "group": "Entretenimiento",
+    "logo": "https://oromartv.com/images/OTV400.png",
+    "addresses": [
+      "https://stream.oromar.tv/hls/camriva/index.m3u8"
+    ],
+    "origin": "https://oromartv.com/tv-en-vivo",
+    "approved": true
+  }
+]

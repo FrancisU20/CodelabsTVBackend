@@ -1,0 +1,21 @@
+{
+  "Ecuador": "https://iptv-org.github.io/iptv/countries/ec.m3u",
+  "Global": "https://iptv-org.github.io/iptv/index.m3u",
+  "B1": "https://iptv-hydra.github.io/iptv-hydra/countries/total.m3u",
+  "B2": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u",
+  "B3": "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_all.m3u",
+  "B4": "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/samsungtvplus_all.m3u",
+  "B5": "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plex_all.m3u",
+  "B6": "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/roku_all.m3u",
+  "B7": "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/tubi_all.m3u",
+  "Free": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
+  "SV": "https://raw.githubusercontent.com/JMigue85/IPTV-SV/main/IPTVSV.m3u",
+  "Shovo": "https://raw.githubusercontent.com/shovo127/IPTV-By-Shovo/main/streams/ec.m3u",
+  "CHW": "https://raw.githubusercontent.com/chwlibre/iptv/master/casterlist.m3u",
+  "EC-M3U": "https://m3u.cl/lista/EC.m3u",
+  "channels": "https://iptv-org.github.io/api/channels.json",
+  "feeds": "https://iptv-org.github.io/api/feeds.json",
+  "logos": "https://iptv-org.github.io/api/logos.json",
+  "Hydra": "https://raw.githubusercontent.com/iptv-hydra/iptv-hydra/refs/heads/main/total.m3u",
+  "HydraEC": "https://raw.githubusercontent.com/iptv-hydra/iptv-hydra/main/countries/ecuador.m3u"
+}

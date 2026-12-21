@@ -1,0 +1,7 @@
+**
+!tools/
+!tools/catalog-audit/
+!tools/catalog-audit/*.py
+tools/catalog-audit/test_*.py
+!tools/catalog-audit/requirements.txt
+!tools/catalog-audit/cloud-requirements.txt

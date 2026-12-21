@@ -1,4 +1,6 @@
 import json
+from collections import deque
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -48,14 +50,14 @@ def evaluate(station: Station, sample: Sample) -> None:
     startup = max(0, 1 - sample.start / 10)
     grades = [language, quality, stability, speed, startup, 1]
     assert len(weights) == len(grades) and sum(weights) == 100 and min(weights) >= 0
-    points = [weight * grade for weight, grade in zip(weights, grades)]
+    points = [weight * grade for weight, grade in zip(weights, grades, strict=True)]
     sample.score = round(sum(points), 1)
     sample.reason = " / ".join(f"{point:.1f}" for point in points)
 
 
 def ranked(station: Station, samples: list[Sample]) -> list[Sample]:
     relevant = [sample for sample in samples if sample.number == station.number]
-    list(map(lambda sample: evaluate(station, sample), relevant))
+    deque(map(partial(evaluate, station), relevant), maxlen=0)
     eligible = [sample for sample in relevant if sample.score is not None and sample.height <= 1080]
     return sorted(eligible, key=lambda sample: sample.score, reverse=True)[:3]
 

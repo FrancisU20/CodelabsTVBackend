@@ -1,8 +1,6 @@
 import gzip
 import io
-import ipaddress
 import json
-import socket
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +13,7 @@ from zoneinfo import ZoneInfo
 import av
 import m3u8
 
+from media_request import allowed, transfer
 from sample import Sample
 from station import Station
 
@@ -33,18 +32,13 @@ def retrieve(address: str, trusted: str, redirects: int = 1) -> bytes:
     }
     if host != trusted and host not in partners.get(trusted, set()):
         raise ValueError("CDN pendiente de revisión")
-    port = target.port or 443
-    resolved = socket.gethostbyname(host)
-    if not ipaddress.ip_address(resolved).is_global:
-        raise ValueError("Red no pública")
-    params = ["curl", "-s", "--noproxy", "*", "--max-time", "9", "--retry", "1", "--max-filesize", str(MAX_BYTES),
-              "--resolve", f"{host}:{port}:{resolved}", "-w", r"\n%{http_code}\n%{redirect_url}", address]
-    transfer = subprocess.run(params, capture_output=True, timeout=22)
-    payload, status, location = transfer.stdout.rsplit(b"\n", 2)
-    if redirects and status in (b"302", b"307") and urlsplit(location.decode()).hostname == host:
-        return retrieve(location.decode(), trusted, redirects - 1)
-    if transfer.returncode or status != b"200":
-        raise ValueError(f"HTTP {status.decode()} · curl {transfer.returncode}")
+    if not allowed(address):
+        raise ValueError("Destino no permitido")
+    payload, status, location, error = transfer(address, MAX_BYTES, duration=9, retries=1)
+    if redirects and status in (302, 307) and urlsplit(location).hostname == host:
+        return retrieve(location, trusted, redirects - 1)
+    if error or status != 200:
+        raise ValueError(f"HTTP {status} · curl {error}")
     if payload.startswith(bytes.fromhex("1f8b")):
         with gzip.GzipFile(fileobj=io.BytesIO(payload)) as compressed:
             return compressed.read(MAX_BYTES)

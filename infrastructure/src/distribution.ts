@@ -26,9 +26,10 @@ function readers(stack: Stack) {
         }
     });
     new CfnOutput(stack, "ReaderKeyId", { value: publicKey.ref });
-    return new cdn.CfnKeyGroup(stack, "ReaderGroup", {
+    const group = new cdn.CfnKeyGroup(stack, "ReaderGroup", {
         keyGroupConfig: { name: "codelabs-tv", items: [publicKey.ref] }
     });
+    return { group, keyId: publicKey.ref };
 }
 
 export function distribution(stack: Stack) {
@@ -37,6 +38,7 @@ export function distribution(stack: Stack) {
         originAccessControlConfig: { name: "codelabs-tv", originAccessControlOriginType: "s3",
             signingBehavior: "always", signingProtocol: "sigv4" }
     });
+    const trusted = readers(stack);
     const delivery = new cdn.CfnDistribution(stack, "Delivery", {
         distributionConfig: {
             enabled: true, ipv6Enabled: true, httpVersion: "http2", comment: "Codelabs TV private catalog",
@@ -44,20 +46,21 @@ export function distribution(stack: Stack) {
                 originAccessControlId: control.ref, s3OriginConfig: { originAccessIdentity: "" } }],
             defaultCacheBehavior: {
                 targetOriginId: "catalog", allowedMethods: ["GET", "HEAD"], viewerProtocolPolicy: "https-only",
-                trustedKeyGroups: [readers(stack).ref], cachePolicyId: cdn.CachePolicy.CACHING_DISABLED.cachePolicyId
+                trustedKeyGroups: [trusted.group.ref], cachePolicyId: cdn.CachePolicy.CACHING_DISABLED.cachePolicyId
             },
             customErrorResponses: [403, 404].map(errorCode => ({ errorCode, errorCachingMinTtl: 0 }))
         }
     });
     protectBucket(stack, origin, delivery);
     new CfnOutput(stack, "CatalogDomain", { value: delivery.attrDomainName });
+    return { domain: delivery.attrDomainName, keyId: trusted.keyId };
 }
 
 function protectBucket(stack: Stack, origin: s3.CfnBucket, delivery: cdn.CfnDistribution) {
     new s3.CfnBucketPolicy(stack, "OriginPolicy", {
         bucket: origin.ref, policyDocument: { Version: "2012-10-17", Statement: [
             { Effect: "Allow", Principal: { Service: "cloudfront.amazonaws.com" }, Action: "s3:GetObject",
-                Resource: origin.attrArn + "/catalog/*/liquid-*",
+                Resource: [origin.attrArn + "/catalog/*/liquid-*", origin.attrArn + "/catalog/daily/renewals/*.bin"],
                 Condition: { StringEquals: { "AWS:SourceArn": "arn:aws:cloudfront::" + account + ":distribution/" + delivery.ref } } },
             { Effect: "Deny", Principal: "*", Action: "s3:*", Resource: [origin.attrArn, origin.attrArn + "/*"],
                 Condition: { Bool: { "aws:SecureTransport": "false" } } }

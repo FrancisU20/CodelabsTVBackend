@@ -25,11 +25,25 @@ Resources:
             Action: [s3:GetObject, s3:PutObject]
             Resource: !Sub 'arn:aws:s3:::codelabs-tv-${AWS::AccountId}/catalog/*'
           - Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/codelabs/tv/signing/private'
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntimeTaskRenewal'
+          - Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub 'arn:aws:s3:::codelabs-tv-${AWS::AccountId}/private/devices.json'
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntimeTaskRenewal'
+          - Effect: Allow
             Action: [elasticfilesystem:ClientMount, elasticfilesystem:ClientWrite]
             Resource: !Sub 'arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/*'
           - Effect: Allow
             Action: ecs:RunTask
-            Resource: !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/codelabs-tv-validator:*'
+            Resource:
+              - !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/codelabs-tv-validator:*'
+              - !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/codelabs-tv-validator-renewal:*'
           - Effect: Allow
             Action: [events:PutTargets, events:PutRule, events:DescribeRule]
             Resource: !Sub 'arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/StepFunctionsGetEventsForECSTaskRule'

@@ -1,34 +1,61 @@
 import { CfnOutput, Stack, aws_scheduler as scheduler, aws_stepfunctions as states } from "aws-cdk-lib";
+import type { distribution } from "./distribution";
 import { role } from "./roles";
 import { account, dailyName, region, subnet } from "./settings";
 import { task } from "./task";
 
-function workflow(validator: ReturnType<typeof task>) {
+function launch(validator: ReturnType<typeof task>, definition: string) {
     return {
-        StartAt: "Validate", TimeoutSeconds: 12000,
+        Cluster: validator.cluster, TaskDefinition: definition, LaunchType: "FARGATE", PlatformVersion: "LATEST",
+        NetworkConfiguration: { AwsvpcConfiguration: {
+            Subnets: [subnet], SecurityGroups: [validator.group], AssignPublicIp: "ENABLED"
+        } }
+    };
+}
+
+function validation(validator: ReturnType<typeof task>) {
+    return {
+        ...launch(validator, validator.definition),
+        Overrides: { ContainerOverrides: [{ Name: "validator", Environment: [
+            { Name: "SCHEDULED_TIME", "Value.$": "$.time" }, { Name: "CATALOG_MODE", "Value.$": "$.mode" }
+        ] }] }
+    };
+}
+
+function workflow(validator: ReturnType<typeof task>) {
+    const operation = {
+        Type: "Task", Resource: "arn:aws:states:::ecs:runTask.sync", ResultPath: "$.task",
+        Retry: [{ ErrorEquals: ["States.ALL"], IntervalSeconds: 45, MaxAttempts: 1, BackoffRate: 1 }]
+    };
+    return {
+        StartAt: "Select", TimeoutSeconds: 12600,
         States: {
-            Validate: {
-                Type: "Task", Resource: "arn:aws:states:::ecs:runTask.sync", TimeoutSeconds: 5700,
-                Parameters: {
-                    Cluster: validator.cluster, TaskDefinition: validator.definition, LaunchType: "FARGATE", PlatformVersion: "LATEST",
-                    NetworkConfiguration: { AwsvpcConfiguration: {
-                        Subnets: [subnet], SecurityGroups: [validator.group], AssignPublicIp: "ENABLED"
-                    } },
-                    Overrides: { ContainerOverrides: [{ Name: "validator", Environment: [
-                        { Name: "SCHEDULED_TIME", "Value.$": "$.time" }, { Name: "CATALOG_MODE", "Value.$": "$.mode" }
-                    ] }] }
-                },
-                Retry: [{ ErrorEquals: ["States.ALL"], IntervalSeconds: 45, MaxAttempts: 1, BackoffRate: 1 }],
-                End: true
-            }
+            Select: { Type: "Choice", Choices: [
+                { Variable: "$.mode", StringEquals: "verify", Next: "Validate" },
+                { Variable: "$.mode", StringEquals: "daily", Next: "Renew" },
+                { Variable: "$.mode", StringEquals: "renew", Next: "Renew" }
+            ], Default: "InvalidMode" },
+            InvalidMode: { Type: "Fail", Error: "InvalidMode" },
+            Renew: { ...operation, TimeoutSeconds: 300, Parameters: launch(validator, validator.renewal),
+                Catch: [{ ErrorEquals: ["States.ALL"], ResultPath: "$.renewalError", Next: "AfterRenewal" }],
+                Next: "AfterRenewal" },
+            AfterRenewal: { Type: "Choice", Choices: [
+                { Variable: "$.mode", StringEquals: "daily", Next: "Validate" }
+            ], Default: "CheckRenewal" },
+            Validate: { ...operation, TimeoutSeconds: 5700, Parameters: validation(validator), Next: "CheckRenewal" },
+            CheckRenewal: { Type: "Choice", Choices: [
+                { Variable: "$.renewalError", IsPresent: true, Next: "RenewalFailed" }
+            ], Default: "Finished" },
+            RenewalFailed: { Type: "Fail", Error: "RenewalFailed" },
+            Finished: { Type: "Succeed" }
         }
     };
 }
 
-export function schedule(stack: Stack) {
-    const validator = task(stack);
+export function schedule(stack: Stack, delivery: ReturnType<typeof distribution>) {
+    const validator = task(stack, delivery);
     const runner = role(stack, "Workflow", "states", [
-        { actions: ["ecs:RunTask"], resources: [validator.definition], conditions: { ArnEquals: { "ecs:cluster": validator.cluster } } },
+        { actions: ["ecs:RunTask"], resources: [validator.definition, validator.renewal], conditions: { ArnEquals: { "ecs:cluster": validator.cluster } } },
         { actions: ["ecs:DescribeTasks", "ecs:StopTask"], resources: ["*"] },
         { actions: ["iam:PassRole"], resources: validator.roles, conditions: { StringEquals: { "iam:PassedToService": "ecs-tasks.amazonaws.com" } } },
         { actions: ["events:PutTargets", "events:PutRule", "events:DescribeRule"],

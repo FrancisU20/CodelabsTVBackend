@@ -56,4 +56,7 @@ if ! digest=$(image_digest 2>"$scratch/status"); then
     digest=$(image_digest)
 fi
 ensure_signer
-deploy_stack CodelabsTvCatalog --parameter-overrides "ContainerImage=$image@$digest" "PublicKey=$(cat "$scratch/public.pem")"$'\n'
+notifier="deployments/alarm-notifier-$GITHUB_SHA.zip"
+(cd tools/alarm-notices && zip -q -X "$scratch/notifier.zip" ./*.py ./*.html -x './test_*')
+aws s3 cp --only-show-errors "$scratch/notifier.zip" "s3://codelabs-tv-$account/$notifier"
+deploy_stack CodelabsTvCatalog --parameter-overrides "ContainerImage=$image@$digest" "NotifierCode=$notifier" "PublicKey=$(cat "$scratch/public.pem")"$'\n'

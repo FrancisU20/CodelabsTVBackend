@@ -1,5 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Resources:
+  AlertDomain:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: codelabsecuador.com
   Issuer:
     Type: AWS::IAM::OIDCProvider
     Properties:
@@ -56,6 +60,17 @@ Resources:
           - Effect: Allow
             Action: states:StartExecution
             Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:codelabs-tv-daily'
+          - Effect: Allow
+            Action: ses:SendEmail
+            Resource: !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*'
+            Condition:
+              StringEquals:
+                ses:FromAddress: alerts@codelabsecuador.com
+              ArnEquals:
+                aws:PrincipalArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntimeAlarmNotifier'
+          - Effect: Allow
+            Action: sns:Publish
+            Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:codelabs-tv-alarm-notices'
   Delivery:
     Type: AWS::IAM::Role
     Properties:
@@ -95,7 +110,7 @@ Resources:
                 Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/CodelabsTvRuntime*'
                 Condition:
                   StringEquals:
-                    iam:PassedToService: [ecs-tasks.amazonaws.com, states.amazonaws.com, scheduler.amazonaws.com]
+                    iam:PassedToService: [ecs-tasks.amazonaws.com, states.amazonaws.com, scheduler.amazonaws.com, lambda.amazonaws.com]
               - Effect: Allow
                 Action: iam:CreateServiceLinkedRole
                 Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-service-role/*'
@@ -134,7 +149,7 @@ Resources:
                 Resource: !Sub 'arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/codelabs-tv-daily'
               - Effect: Allow
                 Action: [budgets:ViewBudget, budgets:ModifyBudget, budgets:TagResource, budgets:UntagResource, budgets:ListTagsForResource]
-                Resource: !Sub 'arn:aws:budgets::${AWS::AccountId}:budget/codelabs-tv-monthly'
+                Resource: !Sub 'arn:aws:budgets::${AWS::AccountId}:budget/codelabs-tv-monthly*'
               - Effect: Allow
                 Action: ssm:PutParameter
                 Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/codelabs/tv/signing/*'
@@ -144,3 +159,25 @@ Resources:
               - Effect: Allow
                 Action: ssm:GetParameter
                 Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/codelabs/tv/signing/public'
+        - PolicyName: PublishAlarmNotices
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub 'arn:aws:s3:::codelabs-tv-${AWS::AccountId}/deployments/alarm-notifier-*'
+              - Effect: Allow
+                Action: [lambda:CreateFunction, lambda:DeleteFunction, lambda:GetFunction, lambda:GetFunctionConfiguration, lambda:GetFunctionCodeSigningConfig, lambda:GetRuntimeManagementConfig, lambda:GetFunctionRecursionConfig, lambda:GetFunctionScalingConfig, lambda:UpdateFunctionCode, lambda:UpdateFunctionConfiguration, lambda:AddPermission, lambda:RemovePermission, lambda:GetPolicy, lambda:PutFunctionEventInvokeConfig, lambda:GetFunctionEventInvokeConfig, lambda:UpdateFunctionEventInvokeConfig, lambda:DeleteFunctionEventInvokeConfig, lambda:TagResource, lambda:UntagResource, lambda:ListTags]
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:codelabs-tv-alarm-notifier*'
+              - Effect: Allow
+                Action: [sns:CreateTopic, sns:DeleteTopic, sns:GetTopicAttributes, sns:SetTopicAttributes, sns:Subscribe, sns:Unsubscribe, sns:GetSubscriptionAttributes, sns:SetSubscriptionAttributes, sns:ListSubscriptionsByTopic, sns:GetDataProtectionPolicy, sns:TagResource, sns:UntagResource, sns:ListTagsForResource]
+                Resource: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:codelabs-tv-alarm-notices*', !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:codelabs-tv-budget-notices*']
+              - Effect: Allow
+                Action: [cloudwatch:PutMetricAlarm, cloudwatch:DeleteAlarms, cloudwatch:TagResource, cloudwatch:UntagResource, cloudwatch:ListTagsForResource]
+                Resource: !Sub 'arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:codelabs-tv-*'
+              - Effect: Allow
+                Action: logs:DeleteLogGroup
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/codelabs/tv/alarm-notifier*'
+              - Effect: Allow
+                Action: cloudwatch:DescribeAlarms
+                Resource: '*'

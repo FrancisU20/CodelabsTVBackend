@@ -1,5 +1,8 @@
-import { App, BootstraplessSynthesizer, RemovalPolicy, Stack, aws_budgets as costs, aws_ecr as ecr } from "aws-cdk-lib";
+import { App, BootstraplessSynthesizer, RemovalPolicy, Stack, aws_ecr as ecr } from "aws-cdk-lib";
+import { alarms } from "./alarms";
+import { costs } from "./costs";
 import { distribution } from "./distribution";
+import { notifier } from "./notifier";
 import { schedule } from "./schedule";
 import { environment, registry } from "./settings";
 
@@ -19,12 +22,7 @@ repository.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
 const service = stack("CodelabsTvCatalog");
 schedule(service, distribution(service));
-new costs.CfnBudget(service, "MonthlyBudget", {
-    budget: { budgetName: "codelabs-tv-monthly", budgetType: "COST", timeUnit: "MONTHLY",
-        budgetLimit: { amount: 3, unit: "USD" } },
-    notificationsWithSubscribers: [{
-        notification: { notificationType: "ACTUAL", comparisonOperator: "GREATER_THAN", threshold: 100, thresholdType: "PERCENTAGE" },
-        subscribers: [{ subscriptionType: "EMAIL", address: "aws-codelabs-tv-prod@codelabsecuador.com" }]
-    }]
-});
+const notices = notifier(service);
+alarms(service, notices.arn);
+costs(service, notices.budgets);
 app.synth();

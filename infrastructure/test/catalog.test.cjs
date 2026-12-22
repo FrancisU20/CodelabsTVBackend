@@ -30,7 +30,9 @@ test("budget_production_notifiesOnThreeDollars", () => {
     const budget = resources.MonthlyBudget.Properties;
     assert.deepEqual(budget.Budget.BudgetLimit, { Amount: 3, Unit: "USD" });
     assert.equal(budget.Budget.TimeUnit, "MONTHLY");
-    assert.equal(budget.NotificationsWithSubscribers[0].Notification.Threshold, 100);
+    const alerts = budget.NotificationsWithSubscribers;
+    assert.deepEqual(alerts.map(({ Notification: alert }) => [alert.NotificationType, alert.Threshold]), [["ACTUAL", 80], ["FORECASTED", 100]]);
+    assert.ok(alerts.every(({ Subscribers: [only] }) => only.SubscriptionType === "SNS" && only.Address.Ref === "BudgetNotices"));
 });
 
 test("renewal_isolatedSigner_excludesHistoryAndValidatorCredentials", () => {

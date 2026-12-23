@@ -1,3 +1,4 @@
+import os
 import unittest
 from collections.abc import Iterable
 from contextlib import chdir, redirect_stdout
@@ -221,6 +222,11 @@ class DailyCycleTest(unittest.TestCase):
         self.invoke()
         prior = self.storage.base
         self.invoke(START + DAY)
+        interrupted = [self.storage.version(), self.storage.root / "cycles" / ("a" * 32)]
+        interrupted[1].mkdir()
+        recent = self.storage.version()
+        list(map(lambda path: os.utime(path, (START.timestamp(), START.timestamp())), interrupted))
         expire(self.storage, (START + 35 * DAY).date())
-        self.assertFalse(prior.exists())
+        self.assertFalse(prior.exists() or any(path.exists() for path in interrupted))
+        self.assertTrue(recent.exists())
         self.assertTrue((self.storage.base / REPORT).is_file())

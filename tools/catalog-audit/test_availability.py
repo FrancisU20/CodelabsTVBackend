@@ -8,7 +8,7 @@ from unittest.mock import Mock, call, patch
 import av
 import m3u8
 
-from broadcast import Broadcast, broadcasts
+from broadcast import MAX_LINE, Broadcast, broadcasts
 from delivery import deliver, receipt
 from history import DAY, REGIONAL, History
 from live_check import live_part, measure
@@ -35,6 +35,12 @@ class AvailabilityTest(unittest.TestCase):
     def test_broadcasts_replaced_endpoint_changes_fingerprint(self) -> None:
         text = '#EXTM3U\n#EXTINF:-1 tvg-id="Canal.ec@SD",Canal\nhttps://example.org/live\n'
         self.assertNotEqual(broadcasts(text)[0].fingerprint, broadcasts(text.replace("live", "new"))[0].fingerprint)
+
+    def test_broadcasts_unsupported_entries_keep_remaining_channels(self) -> None:
+        text = ('#EXTM3U\n#EXTINF:-1 tvg-id="A.ec@SD",A\nrtmp://example.org/live\n'
+                f'#EXTINF:-1 tvg-id="B.ec@SD",{"B" * MAX_LINE}\nhttps://example.org/long\n'
+                '#EXTINF:-1 tvg-id="C.ec@SD",C\nhttps://example.org/live\n')
+        self.assertEqual(["C.ec@SD"], [channel.guide for channel in broadcasts(text)])
 
     def test_allowed_private_parameters_or_service_port_rejected(self) -> None:
         self.assertFalse(allowed("https://example.org/live?token=sample", root=True))

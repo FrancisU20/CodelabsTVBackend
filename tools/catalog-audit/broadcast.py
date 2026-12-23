@@ -36,7 +36,13 @@ class Broadcast:
         return f"#EXTINF:{metadata}\n{self.address}\n"
 
 
+def encoded_units(line: str) -> int:
+    return len(line.encode("utf-16-le")) // 2
+
+
 def candidate(metadata: str, address: str) -> Broadcast | None:
+    if max(map(encoded_units, (f"#EXTINF:{metadata}", address))) > MAX_LINE:
+        return None
     label = LABEL.fullmatch(metadata)
     if not label:
         return None
@@ -60,10 +66,8 @@ def candidate(metadata: str, address: str) -> Broadcast | None:
 
 def broadcasts(text: str) -> list[Broadcast]:
     clean = text.replace("\r\n", "\n").replace("\r", "\n")
-    if any(len(line.encode("utf-16-le")) > MAX_LINE * 2 for line in clean.split("\n")):
-        raise ValueError("oversized_catalog_line")
     pairs = ENTRIES.findall(clean)
-    if not clean.startswith("#EXTM3U") or not pairs or len(pairs) != clean.count("#EXTINF:"):
+    if not clean.startswith("#EXTM3U") or not pairs:
         raise ValueError("invalid_catalog")
     return [channel for metadata, address in pairs if (channel := candidate(metadata, address.strip()))]
 

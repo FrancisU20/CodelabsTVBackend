@@ -32,3 +32,8 @@ def remaining(limit: float = inf) -> float:
 def require(seconds: float = 0) -> None:
     if remaining() < seconds:
         raise BudgetExpired
+
+
+def pause(seconds: float) -> None:
+    require(seconds)
+    time.sleep(seconds)

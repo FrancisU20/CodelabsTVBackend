@@ -69,6 +69,11 @@ class DailyCycleTest(unittest.TestCase):
             self.assertFalse(list(Path.cwd().iterdir()))
         self.assertEqual(11, len(active(self.storage.public / PUBLIC_REPORT)))
 
+    def test_handler_source_download_interrupted_retries_same_day(self) -> None:
+        self.download.side_effect = [ValueError("curl_28"), ValueError("http_503"), (feed(range(10)), SOURCE)]
+        self.assertEqual(COMPLETE, self.invoke())
+        self.assertEqual(10, len(active(self.storage.public / PUBLIC_REPORT)))
+
     def test_handler_duplicate_during_lock_and_after_success_only_commits_once(self) -> None:
         with self.storage.writer():
             self.assertEqual(PENDING, self.invoke())

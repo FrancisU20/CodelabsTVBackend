@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from device_access import DeviceAccess
+from failure import code
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
@@ -93,5 +94,5 @@ if __name__ == "__main__":
     try:
         Renewal(boto3.client("s3"), os.environ["CATALOG_BUCKET"], signer(), datetime.now(UTC)).run()
     except Exception as failure:
-        print(json.dumps({"stage": "renewal_failed", "error": type(failure).__name__}))
+        print(json.dumps({"stage": "renewal_failed", "error": code(failure)}))
         sys.exit(1)

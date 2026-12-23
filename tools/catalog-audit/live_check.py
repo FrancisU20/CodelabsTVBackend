@@ -1,5 +1,4 @@
 import io
-import re
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -12,6 +11,7 @@ import av
 import m3u8
 
 from broadcast import EXCLUDED, Broadcast
+from failure import code
 from media_request import WORKERS, acquire, allowed, retrieve
 from sample import Sample
 
@@ -128,8 +128,7 @@ def measure(channel: Broadcast, marker_only: bool = False) -> Sample:
     except av.FFmpegError as failure:
         sample.failure = type(failure).__name__
     except ValueError as failure:
-        reason = str(failure)
-        sample.failure = reason if re.fullmatch("[a-z_0-9]{1,32}", reason) else "format"
+        sample.failure = code(failure, "format")
     except (OSError, subprocess.TimeoutExpired, AttributeError, TypeError, KeyError, IndexError, OverflowError) as failure:
         sample.failure = type(failure).__name__
     sample.start = round(time.monotonic() - start, 2)

@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 import probe
 from broadcast import Broadcast
 from budget import BudgetExpired, budget
+from failure import code
 from live_check import audit
 from media_request import HOST_LIMIT, WORKERS, retrieve, slots
 
@@ -16,6 +17,10 @@ ADDRESS = "https://example.org/live"
 
 
 class TransportTest(unittest.TestCase):
+    def test_code_failure_reports_reason_without_free_text(self) -> None:
+        failures = [ValueError("stale_manifest"), ValueError("bad https://example.org/key"), KeyError("secret")]
+        self.assertEqual(["stale_manifest", "ValueError", "KeyError"], list(map(code, failures)))
+
     @patch("media_request.socket.gethostbyname", return_value="1.1.1.1")
     @patch("media_request.subprocess.run", return_value=CompletedProcess([], 0, b"media\n200\n"))
     def test_retrieve_common_transfer_preserves_historical_policy(self, transfer: Mock, _lookup: Mock) -> None:

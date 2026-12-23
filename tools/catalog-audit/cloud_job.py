@@ -9,6 +9,7 @@ import boto3
 
 from budget import budget
 from daily_source import DailySource
+from failure import code
 from history import History
 from periodic import COMPLETE, LOCAL_TIME, STATE, run
 from publication import PUBLIC_REPORT, selection
@@ -67,5 +68,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as failure:
-        print(json.dumps({"stage": "failed", "error": type(failure).__name__}))
+        print(json.dumps({"stage": "failed", "error": code(failure)}))
         sys.exit(1)

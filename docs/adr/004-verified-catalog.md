@@ -16,7 +16,7 @@ La disponibilidad se observa desde la red que ejecuta el validador. Un 403 o 451
 
 El historial privado `history.tsv` guarda fecha local, huella, racha de fallos y posibles bajas pendientes. La marca de acceso restringido interrumpe la racha. Una señal verificada vuelve a estar disponible y queda sin fallos pendientes. Una señal publicada con fallos se oculta al tercer día consecutivo, con un máximo de una falta por fecha. Las interrupciones de varios días rompen la racha. La ausencia en la fuente también cuenta como fallo. Si faltan huellas que deban conservarse, se recuperan sus entradas de la última lista publicada. Cuando la versión heredada carece de esas entradas, se mantiene el informe anterior.
 
-Si el conjunto propuesto disminuye más de un 10 %, se mantiene el informe anterior y se registran las bajas pendientes. El siguiente día debe confirmar esas bajas. Una selección vacía o una disminución superior al 50 % se rechazan incluso tras la confirmación. El [ADR 005](005-daily-publication.md) define la confirmación conjunta del historial, el informe y la lista, así como la reversión de una versión publicada.
+Si el conjunto propuesto disminuye más de un 10 %, se mantiene el informe anterior y se registran las bajas pendientes. El siguiente día debe confirmar esas bajas. Se admiten a la vez bajas nuevas mientras no superen ese mismo 10 %, para que el recambio diario no congele la lista. Una selección vacía o una disminución superior al 50 % se rechazan incluso tras la confirmación. El [ADR 005](005-daily-publication.md) define la confirmación conjunta del historial, el informe y la lista, así como la reversión de una versión publicada.
 
 ## Contrato con el televisor
 

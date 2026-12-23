@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -9,6 +10,7 @@ import av
 import m3u8
 
 from broadcast import MAX_LINE, Broadcast, broadcasts
+from decision import Decision
 from delivery import deliver, receipt
 from history import DAY, REGIONAL, History
 from live_check import live_part, measure
@@ -121,6 +123,14 @@ class AvailabilityTest(unittest.TestCase):
                 self.assertEqual(prior, active(report))
                 select(start + 2 * DAY, History.load(ledger), scan, prior - lost)
                 self.assertEqual(prior - lost, active(report))
+
+    def test_resolve_new_small_loss_does_not_reset_mass_drop_confirmation(self) -> None:
+        keys = [f"{number:064x}" for number in range(100)]
+        today = date(2026, 3, 10)
+        prior = History(today - DAY, dict.fromkeys(keys[:21], 3), set(keys[:20]))
+        scan = Validation(1, set(keys))
+        self.assertFalse(Decision.resolve(today, prior, scan, set(keys[21:])).held)
+        self.assertTrue(Decision.resolve(today, replace(prior, pending=set()), scan, set(keys[21:])).held)
 
     def test_blocked_strict_thresholds_preserve_empty_and_majority_guards(self) -> None:
         prior = {str(number) for number in range(10)}

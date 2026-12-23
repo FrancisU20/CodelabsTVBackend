@@ -11,7 +11,7 @@ from decision import Decision
 from delivery import deliver, receipt
 from failure import code
 from history import History
-from live_check import WORKERS
+from media_request import WORKERS
 from publication import active, playlist_name, publish, selection
 from state_files import HISTORY, LEGACY_ENTRIES, REPORT, WriterBusy, replace_bytes
 from storage import Storage

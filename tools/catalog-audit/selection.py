@@ -59,7 +59,7 @@ def ranked(station: Station, samples: list[Sample]) -> list[Sample]:
     relevant = [sample for sample in samples if sample.number == station.number]
     deque(map(partial(evaluate, station), relevant), maxlen=0)
     eligible = [sample for sample in relevant if sample.score is not None and sample.height <= 1080]
-    return sorted(eligible, key=lambda sample: sample.score, reverse=True)[:3]
+    return sorted(eligible, key=lambda sample: sample.score or 0, reverse=True)[:3]
 
 
 def literal(value: str) -> str:

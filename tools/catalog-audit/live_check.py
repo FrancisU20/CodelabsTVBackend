@@ -76,7 +76,7 @@ def codec(payload: bytes, kind: str, sample: Sample) -> str:
     container = "mov" if payload[4:8] in {b"ftyp", b"styp", b"moov"} else "mpegts"
     if kind == "audio" and payload.startswith((b"\xff", b"ID3")):
         container = "aac"
-    with av.open(io.BytesIO(payload), format=container, options={"protocol_whitelist": "pipe"}) as stream:
+    with av.open(io.BytesIO(payload), mode="r", format=container, options={"protocol_whitelist": "pipe"}) as stream:
         tracks = stream.streams.video if kind == "video" else stream.streams.audio
         if not tracks:
             return ""
@@ -86,7 +86,7 @@ def codec(payload: bytes, kind: str, sample: Sample) -> str:
         first = next(frames, None)
         if not first or next(frames, None) is None:
             return ""
-        if kind == "video":
+        if isinstance(first, av.VideoFrame):
             sample.height = first.height
         return track.codec_context.name
 

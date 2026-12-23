@@ -195,6 +195,10 @@ class AvailabilityTest(unittest.TestCase):
                 select(date(2026, 3, 1), History(), scan, current)
             publisher.assert_not_called()
 
+    @patch("live_check.retrieve", return_value=(b"\xef\xbb\xbf#EXTM3U\n#EXTINF:10,\na.ts\n", "https://example.org/live"))
+    def test_measure_playlist_with_byte_order_mark_accepted(self, _retrieve: Mock) -> None:
+        self.assertEqual("", measure(Broadcast("A.ec@SD", "https://example.org/live", "A"), True).failure)
+
     def test_live_part_negative_media_sequence_rejected(self) -> None:
         playlist = m3u8.loads("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:-3\n#EXTINF:6,\nhttps://example.org/part.ts\n")
         with self.assertRaisesRegex(ValueError, "not_live"):

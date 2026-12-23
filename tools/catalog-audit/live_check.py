@@ -24,9 +24,10 @@ av.logging.set_level(av.logging.PANIC)
 
 def playlist(address: str) -> m3u8.M3U8:
     payload, final = retrieve(address, MANIFEST_LIMIT)
-    if not payload.lstrip().startswith(b"#EXTM3U"):
+    text = payload.decode("utf-8-sig")
+    if not text.lstrip().startswith("#EXTM3U"):
         raise ValueError("non_hls")
-    parsed = m3u8.loads(payload.decode("utf-8-sig"), uri=final)
+    parsed = m3u8.loads(text, uri=final)
     if any(key and key.method != "NONE" for key in parsed.keys):
         raise ValueError("protected")
     return parsed

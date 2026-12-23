@@ -1,7 +1,9 @@
 import base64
 import hashlib
+import io
 import json
 import unittest
+from contextlib import redirect_stdout
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
 
@@ -53,6 +55,14 @@ class RenewalTest(unittest.TestCase):
         self.assertFalse(Renewal(client, "bucket", self.access, self.issued).publish(self.device))
         self.assertTrue(Renewal(client, "bucket", self.access, self.issued + timedelta(days=1)).publish(self.device))
         self.assertEqual("prior", client.put_object.call_args.kwargs["IfMatch"])
+
+    def test_run_invalid_device_still_renews_the_others_and_fails(self) -> None:
+        client = Mock()
+        registry = json.dumps([base64.b64encode(entry).decode() for entry in (b"invalid", self.device)]).encode()
+        client.get_object.return_value = {"Body": io.BytesIO(registry)}
+        with redirect_stdout(None), self.assertRaisesRegex(ValueError, "rejected_devices"):
+            Renewal(client, "bucket", self.access, self.issued).run()
+        client.put_object.assert_called_once()
 
     def test_enrolled_duplicate_device_rejects_registration(self) -> None:
         encoded = base64.b64encode(self.device).decode()

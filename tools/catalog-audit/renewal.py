@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import boto3
 from botocore.exceptions import ClientError
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -21,6 +22,9 @@ REGISTRY = "private/devices.json"
 REGISTRY_LIMIT = 32768
 PARAMETER = "/codelabs/tv/signing/private"
 PREFIX = "catalog/daily/renewals"
+WRITTEN = "written"
+CURRENT = "current"
+REJECTED = "rejected"
 
 
 def enrolled(payload: bytes) -> list[bytes]:
@@ -68,12 +72,21 @@ class Renewal:
                                Metadata={"issued": day}, CacheControl="private, no-store")
         return True
 
+    def attempt(self, device: bytes) -> str:
+        try:
+            return WRITTEN if self.publish(device) else CURRENT
+        except (ValueError, UnsupportedAlgorithm, ClientError):
+            return REJECTED
+
     def run(self) -> None:
         registry = self.client.get_object(Bucket=self.bucket, Key=REGISTRY)
         with registry["Body"] as stream:
             devices = enrolled(stream.read(REGISTRY_LIMIT + 1))
-        written = sum(map(self.publish, devices))
-        print(json.dumps({"stage": "renewed", "devices": len(devices), "written": written}))
+        outcomes = list(map(self.attempt, devices))
+        print(json.dumps({"stage": "renewed", "devices": len(devices), "written": outcomes.count(WRITTEN),
+                          "rejected": outcomes.count(REJECTED)}))
+        if REJECTED in outcomes:
+            raise ValueError("rejected_devices")
 
 
 if __name__ == "__main__":

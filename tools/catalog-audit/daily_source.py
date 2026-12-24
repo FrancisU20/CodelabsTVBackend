@@ -1,3 +1,4 @@
+import json
 import random
 import subprocess
 from dataclasses import dataclass
@@ -73,6 +74,7 @@ class DailySource:
         require()
         payload = download()
         entries = catalog_entries(payload)
+        print(json.dumps({"stage": "source", "listed": payload.count(b"#EXTINF"), "usable": len(entries)}))
         order = list(entries)
         random.SystemRandom().shuffle(order)
         if limit is not None:

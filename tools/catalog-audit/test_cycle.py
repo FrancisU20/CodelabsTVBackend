@@ -1,8 +1,10 @@
+import json
 import os
 import unittest
 from collections.abc import Iterable
 from contextlib import chdir, redirect_stdout
 from datetime import UTC, datetime, timedelta
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -217,6 +219,17 @@ class DailyCycleTest(unittest.TestCase):
             execute(trial, START, delivery)
         self.assertEqual(SAMPLE_COUNT, len(active(trial.base / REPORT)))
         self.assertFalse(self.storage.root.exists())
+
+    def test_execute_catalog_held_beyond_confirmation_day_reports_stale(self) -> None:
+        delivery = Mock(prefix="catalog/daily")
+        delivery.publish.return_value = 10
+        stale = []
+        for day in range(6):
+            with redirect_stdout(StringIO()) as output:
+                execute(self.storage, START + day * DAY, delivery)
+            stale.append(json.loads(output.getvalue().splitlines()[-1])["StaleCatalog"])
+            self.download.return_value = feed(range(4)), SOURCE
+        self.assertEqual([0, 0, 0, 0, 1, 1], stale)
 
     def test_expire_archived_cycle_always_preserves_active_version(self) -> None:
         self.invoke()

@@ -6,7 +6,7 @@ El proceso mantiene el contrato del ADR 005. La duración variable de la comprob
 
 La tarea usa una IP pública temporal sin puertos de entrada. Depende de la subred configurada y su zona de disponibilidad. La medida de conectividad corresponde a esa región. Los registros operativos se conservan 14 días. El presupuesto mensual de USD 3 avisa cuando el coste real pasa del 80 % o la previsión supera el límite, y permite que el proceso continúe.
 
-Dos alarmas vigilan la máquina: una avisa si una ejecución falla o agota su tiempo, y otra si pasan 25 horas sin que el horario inicie ninguna. Las ejecuciones manuales no cuentan para la segunda. Las alarmas y el presupuesto llegan por correo con la plantilla de Codelabs desde `alerts@codelabsecuador.com`. Si SES no puede enviar, el aviso sale por un tema SNS con texto simple. CodelabsTvIdentity declara el dominio de envío y sus registros DKIM se publican en la zona DNS de la cuenta de la web.
+Tres alarmas vigilan el proceso: una avisa si una ejecución falla o agota su tiempo, otra si pasan 25 horas sin que el horario inicie ninguna y la tercera si la lista publicada tiene dos días o más. Esta última cubre la lista retenida por el ADR 004, que termina sin error. Se basa en la métrica `StaleCatalog` que el proceso escribe en su registro y se repite cada día mientras siga retenida. Las ejecuciones manuales no cuentan para la segunda. Las alarmas y el presupuesto llegan por correo con la plantilla de Codelabs desde `alerts@codelabsecuador.com`. Si SES no puede enviar, el aviso sale por un tema SNS con texto simple. CodelabsTvIdentity declara el dominio de envío y sus registros DKIM se publican en la zona DNS de la cuenta de la web.
 
 ## Publicación y acceso
 

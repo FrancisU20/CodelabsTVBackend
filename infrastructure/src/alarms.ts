@@ -6,6 +6,7 @@ const machine = {
     dimension: { name: "StateMachineArn", value: "arn:aws:states:" + region + ":" + account + ":stateMachine:" + dailyName }
 };
 const scheduler = { namespace: "AWS/Scheduler", dimension: { name: "ScheduleGroup", value: "default" } };
+const catalog = { namespace: "CodelabsTV", dimension: { name: "Mode", value: "daily" } };
 const hour = 3600;
 
 interface Watch {
@@ -40,6 +41,17 @@ const idle: Watch = {
     condition: { comparisonOperator: "LessThanThreshold", threshold: 1, evaluationPeriods: 25, treatMissingData: "breaching" }
 };
 
+const stale: Watch = {
+    name: "codelabs-tv-daily-stale", source: catalog, period: 300,
+    metrics: ["StaleCatalog"], operation: "+",
+    text: [
+        "La lista de canales lleva al menos dos días sin renovarse",
+        "Qué pasó: el proceso terminó, pero retuvo la lista nueva porque perdía demasiados canales o le faltaban datos. Los televisores siguen con la última lista publicada.",
+        "Qué hacer: revisa si IPTV-org perdió canales. Si se recuperan, la lista se renueva sola. Si la pérdida es definitiva y supera la mitad, hay que ajustar el límite en el proceso y en la aplicación."
+    ],
+    condition: { comparisonOperator: "GreaterThanThreshold", threshold: 0, evaluationPeriods: 1, treatMissingData: "notBreaching" }
+};
+
 function alarm(stack: Stack, id: string, watch: Watch, notifier: string) {
     const readings = watch.metrics.map((metricName, index) => ({
         id: "m" + index, returnData: false, metricStat: {
@@ -61,4 +73,5 @@ function alarm(stack: Stack, id: string, watch: Watch, notifier: string) {
 export function alarms(stack: Stack, notifier: string) {
     alarm(stack, "DailyFailed", failed, notifier);
     alarm(stack, "DailyNotStarted", idle, notifier);
+    alarm(stack, "DailyStale", stale, notifier);
 }

@@ -23,9 +23,9 @@ const failed: Watch = {
     name: "codelabs-tv-daily-failed", source: machine, period: 300,
     metrics: ["ExecutionsFailed", "ExecutionsTimedOut"], operation: "+",
     text: [
-        "El proceso diario de los canales falló",
-        "Qué pasó: se detuvo con un error después de reintentar. Los televisores siguen funcionando con la última lista disponible.",
-        "Qué hacer: revisa los registros y vuelve a ejecutar el proceso."
+        "El proceso diario de Codelabs TV terminó con un error",
+        "Qué pasó: falló un paso después de reintentar. Si fue Validate, los televisores siguen con la última lista publicada. Si fue RenewalFailed, la lista sí se publicó y solo falló la renovación del acceso de los televisores.",
+        "Qué hacer: abre la ejecución fallida de codelabs-tv-daily en Step Functions para ver el paso, revisa los registros y usa Nueva ejecución sin cambiar la entrada, que conserva la hora original."
     ],
     condition: { comparisonOperator: "GreaterThanThreshold", threshold: 0, evaluationPeriods: 1, treatMissingData: "notBreaching" }
 };
@@ -36,7 +36,7 @@ const idle: Watch = {
     text: [
         "La lista de canales no se actualizó hoy",
         "Qué pasó: el proceso de las 20:00 no arrancó. Los televisores siguen con la última lista publicada.",
-        "Qué hacer: revisa que el horario del proceso siga activo y ejecútalo a mano."
+        "Qué hacer: revisa que el horario siga activo y ejecuta codelabs-tv-daily en Step Functions con el modo daily y la hora prevista de ese día, las 20:00 de Ecuador. Con una hora anterior a las 20:00 falla. El ADR 006 tiene la entrada."
     ],
     condition: { comparisonOperator: "LessThanThreshold", threshold: 1, evaluationPeriods: 25, treatMissingData: "breaching" }
 };

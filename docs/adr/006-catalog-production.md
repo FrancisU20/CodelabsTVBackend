@@ -18,6 +18,12 @@ Para comprobar el servicio, iniciar la máquina DailyArn con el modo `verify` y 
 
 Un administrador provisiona CodelabsTvIdentity por SSO con la plantilla identity.yaml. La confianza OIDC comprueba el sujeto con los identificadores inmutables de la cuenta de GitHub y del repositorio y la referencia master. Actions verifica la revisión vigente antes de obtener credenciales, sintetiza las pilas y publica una imagen inmutable en ECR. CodelabsTvCatalog recibe su digest. Las ramas de desarrollo y las solicitudes de integración solo ejecutan pruebas.
 
+Para repetir un día a mano, iniciar en Step Functions la máquina `codelabs-tv-daily` con la hora prevista de ese día, no con la actual. Una hora anterior a las 20:00 de Ecuador termina en `invalid_schedule`. Si hubo una ejecución fallida, Nueva ejecución ya conserva esa entrada. Hacerlo antes de la siguiente ejecución diaria.
+
+```json
+{"mode": "daily", "time": "2026-12-25T20:00:00-05:00"}
+```
+
 Si se interrumpe la primera creación de claves, comprobar en Parameter Store si existe únicamente `/codelabs/tv/signing/private`. En ese caso, un administrador en la cuenta de producción recupera la pública sin sustituir la privada. Ejecutar en Bash sin trazas dentro de un proceso dedicado y reintentar el flujo de master.
 
 ```sh

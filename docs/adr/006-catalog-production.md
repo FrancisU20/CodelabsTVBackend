@@ -2,7 +2,7 @@
 
 ## Decisión
 
-El proceso mantiene el contrato del ADR 005. La duración variable de la comprobación de señales y el uso de archivos persistentes motivan ejecutar el lote en una tarea ARM64 de Fargate con un punto de acceso EFS cifrado. La cuenta codelabs-tv-prod aloja el servicio en us-east-1. EventBridge Scheduler envía la hora prevista a Step Functions a las 19:00 de America/Guayaquil. La máquina espera la terminación de la tarea y admite un reintento. Los puntos de control permiten reanudar el día.
+El proceso mantiene el contrato del ADR 005. La duración variable de la comprobación de señales y el uso de archivos persistentes motivan ejecutar el lote en una tarea ARM64 de Fargate con un punto de acceso EFS cifrado. La cuenta codelabs-tv-prod aloja el servicio en us-east-1. EventBridge Scheduler envía la hora prevista a Step Functions a las 20:00 de America/Guayaquil. La máquina espera la terminación de la tarea y admite un reintento. Los puntos de control permiten reanudar el día.
 
 La tarea usa una IP pública temporal sin puertos de entrada. Depende de la subred configurada y su zona de disponibilidad. La medida de conectividad corresponde a esa región. Los registros operativos se conservan 14 días. El presupuesto mensual de USD 3 avisa cuando el coste real pasa del 80 % o la previsión supera el límite, y permite que el proceso continúe.
 

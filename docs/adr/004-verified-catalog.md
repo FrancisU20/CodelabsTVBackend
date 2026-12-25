@@ -2,7 +2,7 @@
 
 ## Decisión
 
-Francisco mantiene una única fuente activa, la lista en español de IPTV-org. El barrido se realiza fuera del televisor para evitar competir con la reproducción. El horario previsto es diario a las 19:00 en `America/Guayaquil`. El punto de entrada periódico admite una ejecución desde esa hora hasta el cierre del día y comprueba la fecha del último ciclo completo. Un programador externo debe invocarlo a la hora prevista. El código no instala un agente ni crea recursos en la nube.
+Francisco mantiene una única fuente activa, la lista en español de IPTV-org. El barrido se realiza fuera del televisor para evitar competir con la reproducción. El horario previsto es diario a las 20:00 en `America/Guayaquil`. IPTV-org regenera su lista de forma automática cerca de las 07:15 y las 19:20 de esa zona, por lo que validar a las 20:00 toma la versión de la noche. El punto de entrada periódico admite una ejecución desde esa hora hasta el cierre del día y comprueba la fecha del último ciclo completo. Un programador externo debe invocarlo a la hora prevista. El código no instala un agente ni crea recursos en la nube.
 
 ## Comprobación de una señal
 

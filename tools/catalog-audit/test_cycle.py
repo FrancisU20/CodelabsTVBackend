@@ -21,7 +21,7 @@ from sample import Sample
 from state_files import HISTORY, LEGACY_ENTRIES, REPORT, replace_bytes
 from storage import Storage
 
-START = datetime(2026, 3, 10, tzinfo=UTC)
+START = datetime(2026, 3, 10, 1, tzinfo=UTC)
 DAY = timedelta(days=1)
 
 

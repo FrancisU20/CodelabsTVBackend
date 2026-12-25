@@ -18,7 +18,7 @@ from storage import Storage
 from validation import Validation
 
 LOCAL_TIME = ZoneInfo("America/Guayaquil")
-DAILY_HOUR = 19
+DAILY_HOUR = 20
 SENT = Path("delivered.txt")
 STATE = Path("status.txt")
 PENDING = "pending"

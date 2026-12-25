@@ -34,7 +34,7 @@ const idle: Watch = {
     metrics: ["InvocationAttemptCount", "TargetErrorCount"], operation: "-",
     text: [
         "La lista de canales no se actualizó hoy",
-        "Qué pasó: el proceso de las 19:00 no arrancó. Los televisores siguen con la última lista publicada.",
+        "Qué pasó: el proceso de las 20:00 no arrancó. Los televisores siguen con la última lista publicada.",
         "Qué hacer: revisa que el horario del proceso siga activo y ejecútalo a mano."
     ],
     condition: { comparisonOperator: "LessThanThreshold", threshold: 1, evaluationPeriods: 25, treatMissingData: "breaching" }

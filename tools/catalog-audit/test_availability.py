@@ -77,9 +77,9 @@ class AvailabilityTest(unittest.TestCase):
         playlist = '#EXTM3U\n#EXTINF:-1 tvg-id="Movie.ec@SD" agent="one, two",Movie, Ecuador\nhttps://example.org/live\n'
         self.assertEqual("Movie, Ecuador", broadcasts(playlist)[0].label)
 
-    def test_due_utc_boundary_runs_once_at_seven_in_guayaquil(self) -> None:
+    def test_due_utc_boundary_runs_once_at_eight_in_guayaquil(self) -> None:
         last = date(2026, 3, 8)
-        boundary = datetime(2026, 3, 10, tzinfo=UTC)
+        boundary = datetime(2026, 3, 10, 1, tzinfo=UTC)
         self.assertEqual(
             [False, True, False],
             [due(boundary - timedelta(seconds=1), last), due(boundary, last), due(boundary, last + DAY)],

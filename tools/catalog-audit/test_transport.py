@@ -12,6 +12,7 @@ from budget import BudgetExpired, budget
 from failure import code
 from live_check import audit
 from media_request import HOST_LIMIT, WORKERS, retrieve, slots
+from sample import Sample
 
 ADDRESS = "https://example.org/live"
 
@@ -38,6 +39,18 @@ class TransportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "private"):
             retrieve(ADDRESS)
         transfer.assert_not_called()
+
+    def test_audit_unexpected_error_only_fails_its_channel(self) -> None:
+        broken, healthy = (Broadcast(f"{name}.ec@HD", f"{ADDRESS}/{name}", name) for name in ("A", "B"))
+
+        def examine(channel: Broadcast, sample: Sample, _marker_only: bool) -> None:
+            if channel == broken:
+                raise RuntimeError("decoder state")
+            sample.marker = "10"
+
+        with patch("live_check.examine", side_effect=examine), TemporaryDirectory() as folder:
+            samples = audit([broken, healthy], Path(folder) / "sample.tsv")
+        self.assertEqual(("RuntimeError", "10"), (samples[broken.fingerprint].failure, samples[healthy.fingerprint].marker))
 
     @patch("media_request.socket.gethostbyname", return_value="1.1.1.1")
     @patch("media_request.subprocess.run")

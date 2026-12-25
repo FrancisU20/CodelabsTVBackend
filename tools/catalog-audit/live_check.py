@@ -1,5 +1,4 @@
 import io
-import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
@@ -11,6 +10,7 @@ import av
 import m3u8
 
 from broadcast import EXCLUDED, Broadcast
+from budget import BudgetExpired
 from failure import code
 from media_request import WORKERS, acquire, allowed, retrieve
 from sample import Sample
@@ -126,11 +126,13 @@ def measure(channel: Broadcast, marker_only: bool = False) -> Sample:
     try:
         with acquire(MEASUREMENTS):
             examine(channel, sample, marker_only)
+    except (BudgetExpired, MemoryError):
+        raise
     except av.FFmpegError as failure:
         sample.failure = type(failure).__name__
     except ValueError as failure:
         sample.failure = code(failure, "format")
-    except (OSError, subprocess.TimeoutExpired, AttributeError, TypeError, KeyError, IndexError, OverflowError) as failure:
+    except Exception as failure:
         sample.failure = type(failure).__name__
     sample.start = round(time.monotonic() - start, 2)
     return sample

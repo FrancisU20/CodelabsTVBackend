@@ -11,6 +11,7 @@ MAX_CATALOG = 16 * 1024 * 1024
 MAX_LINE = 8_192
 ENTRIES = re.compile(r'^#EXTINF:([^\n]*)\n(?:#(?!EXTINF:)[^\n]*\n)*(https?://[^\n]+)', re.MULTILINE)
 IDENTIFIER = re.compile(r'[A-Za-z0-9_.-]+\.[a-zA-Z]{2}@[^\s"@|\\]+')
+UNDECODED = re.compile(r"[\udc80-\udcff]")
 LABEL = re.compile(r"""^((?:[^"',\\]|\\.|"(?:[^"\\]++|\\.)*+"|'[^']*')*),(.*)$""")
 ATTRIBUTE = re.compile(r"""([\w-]+)\s*=\s*(?:"((?:[^"\\]++|\\.)*+)"|'([^']*)'|([^\s,]+))""")
 EXCLUDED = re.compile(r'\b(adult[os]*|xxx|porn\w*|erotic\w*|18\+|sex[oy]?)($|\W)', re.IGNORECASE)
@@ -41,6 +42,8 @@ def encoded_units(line: str) -> int:
 
 
 def candidate(metadata: str, address: str) -> Broadcast | None:
+    if UNDECODED.search(metadata + address):
+        return None
     if max(map(encoded_units, (f"#EXTINF:{metadata}", address))) > MAX_LINE:
         return None
     label = LABEL.fullmatch(metadata)
@@ -75,7 +78,7 @@ def broadcasts(text: str) -> list[Broadcast]:
 def catalog_entries(payload: bytes) -> dict[str, Broadcast]:
     if len(payload) > MAX_CATALOG:
         raise ValueError("oversized_catalog")
-    entries = {channel.fingerprint: channel for channel in broadcasts(payload.decode("utf-8-sig"))}
+    entries = {channel.fingerprint: channel for channel in broadcasts(payload.decode("utf-8-sig", errors="surrogateescape"))}
     if not entries:
         raise ValueError("empty_catalog")
     return entries

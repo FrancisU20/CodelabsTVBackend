@@ -10,7 +10,7 @@ La validación admite 15 canales simultáneos y conserva el límite de tres tran
 
 Cuando más del 10 % de las huellas de la selección anterior sigue sin comprobarse tras los reintentos, se realiza una única pasada final con un máximo de cinco validaciones simultáneas. Solo se incluyen señales anteriores aún presentes en la fuente, sin comprobación válida y sin indicios de restricción de acceso durante el ciclo. Se requieren audio, video y un nuevo avance del directo. Esta pasada utiliza el historial de ese mismo entorno y precede al cálculo de bajas. Los intentos adicionales no suman días fallidos.
 
-La disponibilidad se observa desde la red que ejecuta el validador. Un 403 o 451 puede deberse a una restricción de acceso. Se conserva una señal previamente seleccionada y se vuelve a comprobar en el siguiente barrido local. Una señal nueva requiere audio, video y avance antes de entrar en la selección. El validador mantiene las reglas de transporte y acceso a contenidos.
+La disponibilidad se observa desde la red que ejecuta el validador. Un 403 o 451 puede deberse a una restricción de acceso. Se conserva una señal previamente seleccionada y se vuelve a comprobar en el siguiente barrido local. Una señal nueva requiere audio, video y avance antes de entrar en la selección. El validador mantiene las reglas de transporte y acceso a contenidos. Una entrada con bytes que no son UTF-8 o un error inesperado al medirla solo descarta esa señal.
 
 ## Continuidad de la selección
 

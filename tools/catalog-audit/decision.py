@@ -24,7 +24,7 @@ class Decision:
         history = prior.advance(cycle, previous - verified, scan.restricted)
         selected = verified | history.retained(previous)
         missing = previous - selected
-        confirmed = prior.confirms(cycle, missing)
+        confirmed = not blocked(previous, previous - prior.unconfirmed(cycle, missing), False)
         return cls(history, selected, blocked(previous, selected, confirmed), confirmed)
 
     def snapshot(self, base: Path, source: DailySource | None) -> bytes | None:

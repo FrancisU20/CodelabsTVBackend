@@ -6,7 +6,7 @@ Francisco mantiene una sola validación diaria por raíz privada. El ejecutable 
 
 ## Ejecución y reanudación
 
-El planificador externo debe invocar al manejador desde las 19:00 de Guayaquil. El campo opcional `time` indica la fecha y hora del evento en ISO 8601 con zona. Si se omite, se usa la hora de la invocación. Ante `pending`, el planificador debe volver a enviar el mismo evento. El ejecutable señala el trabajo pendiente mediante `EX_TEMPFAIL`. Un evento anterior a la hora de inicio o de una fecha ya cerrada puede completar una entrega pendiente sin volver a medir.
+El planificador externo debe invocar al manejador desde las 20:00 de Guayaquil. El campo opcional `time` indica la fecha y hora del evento en ISO 8601 con zona. Si se omite, se usa la hora de la invocación. Ante `pending`, el planificador debe volver a enviar el mismo evento. El ejecutable señala el trabajo pendiente mediante `EX_TEMPFAIL`. Un evento anterior a la hora de inicio o de una fecha ya cerrada puede completar una entrega pendiente sin volver a medir.
 
 Cada ejecución adquiere un bloqueo exclusivo sobre `maintenance.lock` antes de leer la base. Se necesita un sistema de archivos POSIX persistente que comparta ese bloqueo y admita renombrados atómicos dentro de cada directorio. El manejador espera ese almacenamiento en `/mnt/catalog` y separa `private/` de `public/`. Una carpeta temporal por invocación perdería tanto el bloqueo común como la continuidad del historial. Las pruebas simulan el montaje con directorios locales. Siguen pendientes el suministro del montaje, las dependencias nativas de PyAV y curl, la programación y el servicio HTTPS.
 

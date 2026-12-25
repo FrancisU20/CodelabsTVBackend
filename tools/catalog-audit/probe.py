@@ -53,7 +53,7 @@ def quality(variant: m3u8.Playlist, sport: bool) -> tuple[int, int, int]:
 
 
 def manifest(address: str, sample: Sample, sport: bool) -> m3u8.M3U8:
-    host = urlsplit(address).hostname
+    host = urlsplit(address).hostname or ""
     content = retrieve(address, host)
     sample.accessible = True
     if not content.startswith(b"#EXTM3U"):
@@ -76,7 +76,7 @@ def manifest(address: str, sample: Sample, sport: bool) -> m3u8.M3U8:
 
 
 def decode(segment: bytes, sample: Sample, start: float) -> None:
-    with av.open(io.BytesIO(segment), format="mpegts", options={"protocol_whitelist": "pipe"}) as stream:
+    with av.open(io.BytesIO(segment), mode="r", format="mpegts", options={"protocol_whitelist": "pipe"}) as stream:
         video = next(iter(stream.streams.video), None)
         if not video:
             raise ValueError("Sin pista de video")
@@ -91,7 +91,7 @@ def decode(segment: bytes, sample: Sample, start: float) -> None:
         if times and first.time is not None and times[-1] > first.time:
             sample.seconds = round(times[-1] - first.time, 2)
             sample.fps = round(len(times) / (times[-1] - first.time), 2)
-    with av.open(io.BytesIO(segment), format="mpegts") as stream:
+    with av.open(io.BytesIO(segment), mode="r", format="mpegts") as stream:
         sound = next(iter(stream.streams.audio), None)
         if sound and next(stream.decode(sound), None):
             sample.sound = sound.codec_context.name
@@ -111,7 +111,7 @@ def measure(station: Station, position: int) -> Sample:
         if not playlist.segments or playlist.is_endlist:
             raise ValueError("Sin emisión lineal")
         segment = playlist.segments[-2] if len(playlist.segments) >= 2 else playlist.segments[-1]
-        payload = retrieve(segment.absolute_uri, urlsplit(address).hostname)
+        payload = retrieve(segment.absolute_uri, urlsplit(address).hostname or "")
         sample.segment = True
         sample.observed = round(len(payload) * 8 / segment.duration) if segment.duration else 0
         decode(payload, sample, start)

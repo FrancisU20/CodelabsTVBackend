@@ -1,7 +1,10 @@
+import json
+import os
 import unittest
 from collections.abc import Iterable
 from contextlib import chdir, redirect_stdout
 from datetime import UTC, datetime, timedelta
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -20,7 +23,7 @@ from sample import Sample
 from state_files import HISTORY, LEGACY_ENTRIES, REPORT, replace_bytes
 from storage import Storage
 
-START = datetime(2026, 3, 10, tzinfo=UTC)
+START = datetime(2026, 3, 10, 1, tzinfo=UTC)
 DAY = timedelta(days=1)
 
 
@@ -68,6 +71,11 @@ class DailyCycleTest(unittest.TestCase):
             self.assertEqual(COMPLETE, lambda_handler({"time": (START + DAY).isoformat()}, self.context))
             self.assertFalse(list(Path.cwd().iterdir()))
         self.assertEqual(11, len(active(self.storage.public / PUBLIC_REPORT)))
+
+    def test_handler_source_download_interrupted_retries_same_day(self) -> None:
+        self.download.side_effect = [ValueError("curl_28"), ValueError("http_503"), (feed(range(10)), SOURCE)]
+        self.assertEqual(COMPLETE, self.invoke())
+        self.assertEqual(10, len(active(self.storage.public / PUBLIC_REPORT)))
 
     def test_handler_duplicate_during_lock_and_after_success_only_commits_once(self) -> None:
         with self.storage.writer():
@@ -212,10 +220,26 @@ class DailyCycleTest(unittest.TestCase):
         self.assertEqual(SAMPLE_COUNT, len(active(trial.base / REPORT)))
         self.assertFalse(self.storage.root.exists())
 
+    def test_execute_catalog_held_beyond_confirmation_day_reports_stale(self) -> None:
+        delivery = Mock(prefix="catalog/daily")
+        delivery.publish.return_value = 10
+        stale = []
+        for day in range(6):
+            with redirect_stdout(StringIO()) as output:
+                execute(self.storage, START + day * DAY, delivery)
+            stale.append(json.loads(output.getvalue().splitlines()[-1])["StaleCatalog"])
+            self.download.return_value = feed(range(4)), SOURCE
+        self.assertEqual([0, 0, 0, 0, 1, 1], stale)
+
     def test_expire_archived_cycle_always_preserves_active_version(self) -> None:
         self.invoke()
         prior = self.storage.base
         self.invoke(START + DAY)
+        interrupted = [self.storage.version(), self.storage.root / "cycles" / ("a" * 32)]
+        interrupted[1].mkdir()
+        recent = self.storage.version()
+        list(map(lambda path: os.utime(path, (START.timestamp(), START.timestamp())), interrupted))
         expire(self.storage, (START + 35 * DAY).date())
-        self.assertFalse(prior.exists())
+        self.assertFalse(prior.exists() or any(path.exists() for path in interrupted))
+        self.assertTrue(recent.exists())
         self.assertTrue((self.storage.base / REPORT).is_file())

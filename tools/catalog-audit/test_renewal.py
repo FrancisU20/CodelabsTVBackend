@@ -1,7 +1,9 @@
 import base64
 import hashlib
+import io
 import json
 import unittest
+from contextlib import redirect_stdout
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
 
@@ -53,6 +55,20 @@ class RenewalTest(unittest.TestCase):
         self.assertFalse(Renewal(client, "bucket", self.access, self.issued).publish(self.device))
         self.assertTrue(Renewal(client, "bucket", self.access, self.issued + timedelta(days=1)).publish(self.device))
         self.assertEqual("prior", client.put_object.call_args.kwargs["IfMatch"])
+
+    def test_run_rejected_devices_still_renews_the_others_and_reports_causes(self) -> None:
+        client = Mock()
+        other = rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+        valid = [base64.b64encode(entry).decode() for entry in (other, self.device)]
+        client.get_object.return_value = {"Body": io.BytesIO(json.dumps(["abc", *valid]).encode())}
+        denied = ClientError({"Error": {"Code": "AccessDenied"}}, "PutObject")
+        client.put_object.side_effect = [denied, None]
+        output = io.StringIO()
+        with redirect_stdout(output), self.assertRaisesRegex(ValueError, "rejected_devices"):
+            Renewal(client, "bucket", self.access, self.issued).run()
+        self.assertEqual({"Error": 1, "AccessDenied": 1, "written": 1}, json.loads(output.getvalue())["outcomes"])
 
     def test_enrolled_duplicate_device_rejects_registration(self) -> None:
         encoded = base64.b64encode(self.device).decode()

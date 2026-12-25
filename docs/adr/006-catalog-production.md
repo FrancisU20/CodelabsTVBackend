@@ -2,11 +2,11 @@
 
 ## Decisión
 
-El proceso mantiene el contrato del ADR 005. La duración variable de la comprobación de señales y el uso de archivos persistentes motivan ejecutar el lote en una tarea ARM64 de Fargate con un punto de acceso EFS cifrado. La cuenta codelabs-tv-prod aloja el servicio en us-east-1. EventBridge Scheduler envía la hora prevista a Step Functions a las 19:00 de America/Guayaquil. La máquina espera la terminación de la tarea y admite un reintento. Los puntos de control permiten reanudar el día.
+El proceso mantiene el contrato del ADR 005. La duración variable de la comprobación de señales y el uso de archivos persistentes motivan ejecutar el lote en una tarea ARM64 de Fargate con un punto de acceso EFS cifrado. La cuenta codelabs-tv-prod aloja el servicio en us-east-1. EventBridge Scheduler envía la hora prevista a Step Functions a las 20:00 de America/Guayaquil. La máquina espera la terminación de la tarea y admite un reintento. Los puntos de control permiten reanudar el día.
 
 La tarea usa una IP pública temporal sin puertos de entrada. Depende de la subred configurada y su zona de disponibilidad. La medida de conectividad corresponde a esa región. Los registros operativos se conservan 14 días. El presupuesto mensual de USD 3 avisa cuando el coste real pasa del 80 % o la previsión supera el límite, y permite que el proceso continúe.
 
-Dos alarmas vigilan la máquina: una avisa si una ejecución falla o agota su tiempo, y otra si pasan 25 horas sin que el horario inicie ninguna. Las ejecuciones manuales no cuentan para la segunda. Las alarmas y el presupuesto llegan por correo con la plantilla de Codelabs desde `alerts@codelabsecuador.com`. Si SES no puede enviar, el aviso sale por un tema SNS con texto simple. CodelabsTvIdentity declara el dominio de envío y sus registros DKIM se publican en la zona DNS de la cuenta de la web.
+Tres alarmas vigilan el proceso: una avisa si una ejecución falla o agota su tiempo, otra si pasan 25 horas sin que el horario inicie ninguna y la tercera si la lista publicada tiene dos días o más. Esta última cubre la lista retenida por el ADR 004, que termina sin error. Se basa en la métrica `StaleCatalog` que el proceso escribe en su registro y se repite cada día mientras siga retenida. Las ejecuciones manuales no cuentan para la segunda. Las alarmas y el presupuesto llegan por correo con la plantilla de Codelabs desde `alerts@codelabsecuador.com`. Si SES no puede enviar, el aviso sale por un tema SNS con texto simple. CodelabsTvIdentity declara el dominio de envío y sus registros DKIM se publican en la zona DNS de la cuenta de la web.
 
 ## Publicación y acceso
 
@@ -17,6 +17,12 @@ Para comprobar el servicio, iniciar la máquina DailyArn con el modo `verify` y 
 ## Entrega y recuperación
 
 Un administrador provisiona CodelabsTvIdentity por SSO con la plantilla identity.yaml. La confianza OIDC comprueba el sujeto con los identificadores inmutables de la cuenta de GitHub y del repositorio y la referencia master. Actions verifica la revisión vigente antes de obtener credenciales, sintetiza las pilas y publica una imagen inmutable en ECR. CodelabsTvCatalog recibe su digest. Las ramas de desarrollo y las solicitudes de integración solo ejecutan pruebas.
+
+Para repetir un día a mano, iniciar en Step Functions la máquina `codelabs-tv-daily` con la hora prevista de ese día, no con la actual. Una hora anterior a las 20:00 de Ecuador termina en `invalid_schedule`. Si hubo una ejecución fallida, Nueva ejecución ya conserva esa entrada. Hacerlo antes de la siguiente ejecución diaria.
+
+```json
+{"mode": "daily", "time": "2026-12-25T20:00:00-05:00"}
+```
 
 Si se interrumpe la primera creación de claves, comprobar en Parameter Store si existe únicamente `/codelabs/tv/signing/private`. En ese caso, un administrador en la cuenta de producción recupera la pública sin sustituir la privada. Ejecutar en Bash sin trazas dentro de un proceso dedicado y reintentar el flujo de master.
 

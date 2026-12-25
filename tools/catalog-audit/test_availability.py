@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -8,7 +9,8 @@ from unittest.mock import Mock, call, patch
 import av
 import m3u8
 
-from broadcast import Broadcast, broadcasts
+from broadcast import MAX_LINE, Broadcast, broadcasts
+from decision import Decision
 from delivery import deliver, receipt
 from history import DAY, REGIONAL, History
 from live_check import live_part, measure
@@ -35,6 +37,12 @@ class AvailabilityTest(unittest.TestCase):
     def test_broadcasts_replaced_endpoint_changes_fingerprint(self) -> None:
         text = '#EXTM3U\n#EXTINF:-1 tvg-id="Canal.ec@SD",Canal\nhttps://example.org/live\n'
         self.assertNotEqual(broadcasts(text)[0].fingerprint, broadcasts(text.replace("live", "new"))[0].fingerprint)
+
+    def test_broadcasts_unsupported_entries_keep_remaining_channels(self) -> None:
+        text = ('#EXTM3U\n#EXTINF:-1 tvg-id="A.ec@SD",A\nrtmp://example.org/live\n'
+                f'#EXTINF:-1 tvg-id="B.ec@SD",{"B" * MAX_LINE}\nhttps://example.org/long\n'
+                '#EXTINF:-1 tvg-id="C.ec@SD",C\nhttps://example.org/live\n')
+        self.assertEqual(["C.ec@SD"], [channel.guide for channel in broadcasts(text)])
 
     def test_allowed_private_parameters_or_service_port_rejected(self) -> None:
         self.assertFalse(allowed("https://example.org/live?token=sample", root=True))
@@ -69,9 +77,9 @@ class AvailabilityTest(unittest.TestCase):
         playlist = '#EXTM3U\n#EXTINF:-1 tvg-id="Movie.ec@SD" agent="one, two",Movie, Ecuador\nhttps://example.org/live\n'
         self.assertEqual("Movie, Ecuador", broadcasts(playlist)[0].label)
 
-    def test_due_utc_boundary_runs_once_at_seven_in_guayaquil(self) -> None:
+    def test_due_utc_boundary_runs_once_at_eight_in_guayaquil(self) -> None:
         last = date(2026, 3, 8)
-        boundary = datetime(2026, 3, 10, tzinfo=UTC)
+        boundary = datetime(2026, 3, 10, 1, tzinfo=UTC)
         self.assertEqual(
             [False, True, False],
             [due(boundary - timedelta(seconds=1), last), due(boundary, last), due(boundary, last + DAY)],
@@ -115,6 +123,14 @@ class AvailabilityTest(unittest.TestCase):
                 self.assertEqual(prior, active(report))
                 select(start + 2 * DAY, History.load(ledger), scan, prior - lost)
                 self.assertEqual(prior - lost, active(report))
+
+    def test_resolve_new_small_loss_does_not_reset_mass_drop_confirmation(self) -> None:
+        keys = [f"{number:064x}" for number in range(100)]
+        today = date(2026, 3, 10)
+        prior = History(today - DAY, dict.fromkeys(keys[:21], 3), set(keys[:20]))
+        scan = Validation(1, set(keys))
+        self.assertFalse(Decision.resolve(today, prior, scan, set(keys[21:])).held)
+        self.assertTrue(Decision.resolve(today, replace(prior, pending=set()), scan, set(keys[21:])).held)
 
     def test_blocked_strict_thresholds_preserve_empty_and_majority_guards(self) -> None:
         prior = {str(number) for number in range(10)}
@@ -178,6 +194,10 @@ class AvailabilityTest(unittest.TestCase):
             ):
                 select(date(2026, 3, 1), History(), scan, current)
             publisher.assert_not_called()
+
+    @patch("live_check.retrieve", return_value=(b"\xef\xbb\xbf#EXTM3U\n#EXTINF:10,\na.ts\n", "https://example.org/live"))
+    def test_measure_playlist_with_byte_order_mark_accepted(self, _retrieve: Mock) -> None:
+        self.assertEqual("", measure(Broadcast("A.ec@SD", "https://example.org/live", "A"), True).failure)
 
     def test_live_part_negative_media_sequence_rejected(self) -> None:
         playlist = m3u8.loads("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:-3\n#EXTINF:6,\nhttps://example.org/part.ts\n")

@@ -66,7 +66,7 @@ export function schedule(stack: Stack, delivery: ReturnType<typeof distribution>
     });
     const trigger = role(stack, "Schedule", "scheduler", [{ actions: ["states:StartExecution"], resources: [machine.ref] }]);
     new scheduler.CfnSchedule(stack, "DailySchedule", {
-        name: dailyName, state: "ENABLED", scheduleExpression: "cron(0 19 * * ? *)",
+        name: dailyName, state: "ENABLED", scheduleExpression: "cron(0 20 * * ? *)",
         scheduleExpressionTimezone: "America/Guayaquil", flexibleTimeWindow: { mode: "OFF" },
         target: { arn: machine.ref, roleArn: trigger.attrArn, retryPolicy: { maximumRetryAttempts: 2, maximumEventAgeInSeconds: 1800 },
             input: JSON.stringify({ mode: "daily", time: "<aws.scheduler.scheduled-time>" }) }

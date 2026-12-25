@@ -51,5 +51,5 @@ class History:
     def retained(self, previous: set[str]) -> set[str]:
         return {key for key in previous if self.misses.get(key, 0) < FAILURE_LIMIT}
 
-    def confirms(self, today: date, missing: set[str]) -> bool:
-        return today - self.day == DAY and missing <= self.pending
+    def unconfirmed(self, today: date, missing: set[str]) -> set[str]:
+        return missing - self.pending if today - self.day == DAY else missing

@@ -1,6 +1,4 @@
 import io
-import re
-import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
@@ -12,6 +10,8 @@ import av
 import m3u8
 
 from broadcast import EXCLUDED, Broadcast
+from budget import BudgetExpired
+from failure import code
 from media_request import WORKERS, acquire, allowed, retrieve
 from sample import Sample
 
@@ -24,9 +24,10 @@ av.logging.set_level(av.logging.PANIC)
 
 def playlist(address: str) -> m3u8.M3U8:
     payload, final = retrieve(address, MANIFEST_LIMIT)
-    if not payload.lstrip().startswith(b"#EXTM3U"):
+    text = payload.decode("utf-8-sig")
+    if not text.lstrip().startswith("#EXTM3U"):
         raise ValueError("non_hls")
-    parsed = m3u8.loads(payload.decode("utf-8-sig"), uri=final)
+    parsed = m3u8.loads(text, uri=final)
     if any(key and key.method != "NONE" for key in parsed.keys):
         raise ValueError("protected")
     return parsed
@@ -75,7 +76,7 @@ def codec(payload: bytes, kind: str, sample: Sample) -> str:
     container = "mov" if payload[4:8] in {b"ftyp", b"styp", b"moov"} else "mpegts"
     if kind == "audio" and payload.startswith((b"\xff", b"ID3")):
         container = "aac"
-    with av.open(io.BytesIO(payload), format=container, options={"protocol_whitelist": "pipe"}) as stream:
+    with av.open(io.BytesIO(payload), mode="r", format=container, options={"protocol_whitelist": "pipe"}) as stream:
         tracks = stream.streams.video if kind == "video" else stream.streams.audio
         if not tracks:
             return ""
@@ -85,7 +86,7 @@ def codec(payload: bytes, kind: str, sample: Sample) -> str:
         first = next(frames, None)
         if not first or next(frames, None) is None:
             return ""
-        if kind == "video":
+        if isinstance(first, av.VideoFrame):
             sample.height = first.height
         return track.codec_context.name
 
@@ -125,12 +126,13 @@ def measure(channel: Broadcast, marker_only: bool = False) -> Sample:
     try:
         with acquire(MEASUREMENTS):
             examine(channel, sample, marker_only)
+    except (BudgetExpired, MemoryError):
+        raise
     except av.FFmpegError as failure:
         sample.failure = type(failure).__name__
     except ValueError as failure:
-        reason = str(failure)
-        sample.failure = reason if re.fullmatch("[a-z_0-9]{1,32}", reason) else "format"
-    except (OSError, subprocess.TimeoutExpired, AttributeError, TypeError, KeyError, IndexError, OverflowError) as failure:
+        sample.failure = code(failure, "format")
+    except Exception as failure:
         sample.failure = type(failure).__name__
     sample.start = round(time.monotonic() - start, 2)
     return sample

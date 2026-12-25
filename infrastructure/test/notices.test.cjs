@@ -19,8 +19,16 @@ test("alarm_dailyNotStarted_toleratesOneHourPastTheSchedule", () => {
     assert.equal(alarm.TreatMissingData, "breaching");
 });
 
+test("alarm_dailyStale_watchesTheMetricLoggedByTheJob", () => {
+    const { Metrics: [, { MetricStat: reading }], TreatMissingData: missing } = resources.DailyStale.Properties;
+    assert.deepEqual(reading.Metric, {
+        Namespace: "CodelabsTV", MetricName: "StaleCatalog", Dimensions: [{ Name: "Mode", Value: "daily" }]
+    });
+    assert.equal(missing, "notBreaching");
+});
+
 test("alarm_each_canInvokeTheNotifierWithACompleteDescription", () => {
-    ["DailyFailed", "DailyNotStarted"].forEach(id => {
+    ["DailyFailed", "DailyNotStarted", "DailyStale"].forEach(id => {
         assert.deepEqual(resources[id].Properties.AlarmActions, [notifier]);
         assert.deepEqual(resources[id + "Invocation"].Properties.SourceArn, { "Fn::GetAtt": [id, "Arn"] });
         assert.match(resources[id].Properties.AlarmDescription, /^.+\nQué pasó: .+\nQué hacer: .+\nUrgencia: media\nRegistros: \/codelabs\/tv\/validator$/);

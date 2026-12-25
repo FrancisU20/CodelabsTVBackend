@@ -3,8 +3,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+import budget
 from broadcast import Broadcast
-from budget import require
 from sample import Sample
 from state_files import replace_bytes
 
@@ -14,8 +14,7 @@ def pause(path: Path, delay: float) -> None:
         replace_bytes(path, str(time.time() + delay).encode("ascii"))
     wait = float(path.read_text(encoding="ascii")) - time.time()
     if wait > 0:
-        require(wait)
-        time.sleep(wait)
+        budget.pause(wait)
 
 
 def batch(
@@ -23,7 +22,7 @@ def batch(
     channels: list[Broadcast],
     measure: Callable[[list[Broadcast], Path], dict[str, Sample]],
 ) -> dict[str, Sample]:
-    require()
+    budget.require()
     checkpoint = path.with_suffix(".json")
     keys = [channel.fingerprint for channel in channels]
     if checkpoint.exists():

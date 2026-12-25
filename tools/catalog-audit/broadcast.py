@@ -11,6 +11,7 @@ MAX_CATALOG = 16 * 1024 * 1024
 MAX_LINE = 8_192
 ENTRIES = re.compile(r'^#EXTINF:([^\n]*)\n(?:#(?!EXTINF:)[^\n]*\n)*(https?://[^\n]+)', re.MULTILINE)
 IDENTIFIER = re.compile(r'[A-Za-z0-9_.-]+\.[a-zA-Z]{2}@[^\s"@|\\]+')
+UNDECODED = re.compile(r"[\udc80-\udcff]")
 LABEL = re.compile(r"""^((?:[^"',\\]|\\.|"(?:[^"\\]++|\\.)*+"|'[^']*')*),(.*)$""")
 ATTRIBUTE = re.compile(r"""([\w-]+)\s*=\s*(?:"((?:[^"\\]++|\\.)*+)"|'([^']*)'|([^\s,]+))""")
 EXCLUDED = re.compile(r'\b(adult[os]*|xxx|porn\w*|erotic\w*|18\+|sex[oy]?)($|\W)', re.IGNORECASE)
@@ -36,7 +37,15 @@ class Broadcast:
         return f"#EXTINF:{metadata}\n{self.address}\n"
 
 
+def encoded_units(line: str) -> int:
+    return len(line.encode("utf-16-le")) // 2
+
+
 def candidate(metadata: str, address: str) -> Broadcast | None:
+    if UNDECODED.search(metadata + address):
+        return None
+    if max(map(encoded_units, (f"#EXTINF:{metadata}", address))) > MAX_LINE:
+        return None
     label = LABEL.fullmatch(metadata)
     if not label:
         return None
@@ -60,10 +69,8 @@ def candidate(metadata: str, address: str) -> Broadcast | None:
 
 def broadcasts(text: str) -> list[Broadcast]:
     clean = text.replace("\r\n", "\n").replace("\r", "\n")
-    if any(len(line.encode("utf-16-le")) > MAX_LINE * 2 for line in clean.split("\n")):
-        raise ValueError("oversized_catalog_line")
     pairs = ENTRIES.findall(clean)
-    if not clean.startswith("#EXTM3U") or not pairs or len(pairs) != clean.count("#EXTINF:"):
+    if not clean.startswith("#EXTM3U") or not pairs:
         raise ValueError("invalid_catalog")
     return [channel for metadata, address in pairs if (channel := candidate(metadata, address.strip()))]
 
@@ -71,7 +78,7 @@ def broadcasts(text: str) -> list[Broadcast]:
 def catalog_entries(payload: bytes) -> dict[str, Broadcast]:
     if len(payload) > MAX_CATALOG:
         raise ValueError("oversized_catalog")
-    entries = {channel.fingerprint: channel for channel in broadcasts(payload.decode("utf-8-sig"))}
+    entries = {channel.fingerprint: channel for channel in broadcasts(payload.decode("utf-8-sig", errors="surrogateescape"))}
     if not entries:
         raise ValueError("empty_catalog")
     return entries

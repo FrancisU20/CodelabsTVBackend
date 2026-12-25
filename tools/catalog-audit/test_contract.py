@@ -54,3 +54,8 @@ class ContractTest(unittest.TestCase):
         entry = '#EXTINF:-1 tvg-id="Canal.ec@HD" group-title="TV",Canal\nhttps://example.org/live\n'
         versions = [entry, entry.replace("@HD", "@HD|"), entry.replace("TV", "Adultos"), entry.replace("live", "live?token=test")]
         self.assertEqual(1, len(catalog_entries(("#EXTM3U\n" + "".join(versions)).encode())))
+
+    def test_catalog_entries_undecodable_channel_keeps_remaining_channels(self) -> None:
+        payload = (b'#EXTM3U\n#EXTINF:-1 tvg-id="A.ec@HD",A\xff\nhttps://example.org/a\n'
+                   b'#EXTINF:-1 tvg-id="B.ec@HD",B\nhttps://example.org/b\n')
+        self.assertEqual(["B.ec@HD"], [channel.guide for channel in catalog_entries(payload).values()])

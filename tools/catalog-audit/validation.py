@@ -7,8 +7,8 @@ from tenacity import Retrying, nap, retry_if_result, wait_chain, wait_fixed
 
 from broadcast import Broadcast
 from checkpoint import batch, pause
-from live_check import WORKERS, audit
-from media_request import RESTRICTED_STATUSES
+from live_check import audit
+from media_request import RESTRICTED_STATUSES, WORKERS
 from progress import advancing, moved, snapshot
 from publication import blocked
 from sample import Sample

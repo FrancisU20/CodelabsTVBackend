@@ -5,7 +5,7 @@ const { Properties: schedule } = resources.DailySchedule;
 
 test("schedule_daily_preservesEcuadorWallTimeAndOriginalEvent", () => {
     assert.equal(schedule.ScheduleExpressionTimezone, "America/Guayaquil");
-    assert.equal(schedule.ScheduleExpression, "cron(0 19 * * ? *)");
+    assert.equal(schedule.ScheduleExpression, "cron(0 20 * * ? *)");
     assert.equal(schedule.FlexibleTimeWindow.Mode, "OFF");
     assert.deepEqual(JSON.parse(schedule.Target.Input), { mode: "daily", time: "<aws.scheduler.scheduled-time>" });
 });

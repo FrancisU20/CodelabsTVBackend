@@ -1,12 +1,22 @@
+import json
 import random
+import subprocess
 from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
+from tenacity import (
+    Retrying,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_chain,
+    wait_fixed,
+)
+
 from broadcast import MAX_CATALOG, SOURCE, Broadcast, catalog_entries, render
-from budget import require
+from budget import pause, require
 from media_request import retrieve
 from publication import playlist_name, selection
 from state_files import HISTORY, LEGACY_ENTRIES, REPORT
@@ -15,6 +25,17 @@ from storage import Storage
 FEED = "source.m3u"
 ORDER = "order.txt"
 BASE = "base.txt"
+RETRY_DELAYS = (5, 15, 30)
+
+
+def download() -> bytes:
+    attempts = Retrying(retry=retry_if_exception_type((ValueError, OSError, subprocess.SubprocessError)), sleep=pause,
+                        wait=wait_chain(*map(wait_fixed, RETRY_DELAYS)),
+                        stop=stop_after_attempt(len(RETRY_DELAYS) + 1), reraise=True)
+    payload, origin = attempts(retrieve, SOURCE, MAX_CATALOG, hops=0)
+    if origin != SOURCE:
+        raise ValueError("unexpected_catalog")
+    return payload
 
 
 def base_id(directory: Path, stamp: int) -> str:
@@ -51,10 +72,9 @@ class DailySource:
     @staticmethod
     def capture(journal: Path, stamp: int, reference: str, limit: int | None = None) -> None:
         require()
-        payload, origin = retrieve(SOURCE, MAX_CATALOG, hops=0)
-        if origin != SOURCE:
-            raise ValueError("unexpected_catalog")
+        payload = download()
         entries = catalog_entries(payload)
+        print(json.dumps({"stage": "source", "listed": payload.count(b"#EXTINF"), "usable": len(entries)}))
         order = list(entries)
         random.SystemRandom().shuffle(order)
         if limit is not None:

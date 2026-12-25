@@ -2,7 +2,7 @@
 
 ## Decisión
 
-Francisco mantiene una única fuente activa, la lista en español de IPTV-org. El barrido se realiza fuera del televisor para evitar competir con la reproducción. El horario previsto es diario a las 19:00 en `America/Guayaquil`. El punto de entrada periódico admite una ejecución desde esa hora hasta el cierre del día y comprueba la fecha del último ciclo completo. Un programador externo debe invocarlo a la hora prevista. El código no instala un agente ni crea recursos en la nube.
+Francisco mantiene una única fuente activa, la lista en español de IPTV-org. El barrido se realiza fuera del televisor para evitar competir con la reproducción. El horario previsto es diario a las 20:00 en `America/Guayaquil`. IPTV-org regenera su lista de forma automática cerca de las 07:15 y las 19:20 de esa zona, por lo que validar a las 20:00 toma la versión de la noche. El punto de entrada periódico admite una ejecución desde esa hora hasta el cierre del día y comprueba la fecha del último ciclo completo. Un programador externo debe invocarlo a la hora prevista. El código no instala un agente ni crea recursos en la nube.
 
 ## Comprobación de una señal
 
@@ -10,13 +10,13 @@ La validación admite 15 canales simultáneos y conserva el límite de tres tran
 
 Cuando más del 10 % de las huellas de la selección anterior sigue sin comprobarse tras los reintentos, se realiza una única pasada final con un máximo de cinco validaciones simultáneas. Solo se incluyen señales anteriores aún presentes en la fuente, sin comprobación válida y sin indicios de restricción de acceso durante el ciclo. Se requieren audio, video y un nuevo avance del directo. Esta pasada utiliza el historial de ese mismo entorno y precede al cálculo de bajas. Los intentos adicionales no suman días fallidos.
 
-La disponibilidad se observa desde la red que ejecuta el validador. Un 403 o 451 puede deberse a una restricción de acceso. Se conserva una señal previamente seleccionada y se vuelve a comprobar en el siguiente barrido local. Una señal nueva requiere audio, video y avance antes de entrar en la selección. El validador mantiene las reglas de transporte y acceso a contenidos.
+La disponibilidad se observa desde la red que ejecuta el validador. Un 403 o 451 puede deberse a una restricción de acceso. Se conserva una señal previamente seleccionada y se vuelve a comprobar en el siguiente barrido local. Una señal nueva requiere audio, video y avance antes de entrar en la selección. El validador mantiene las reglas de transporte y acceso a contenidos. Una entrada con bytes que no son UTF-8 o un error inesperado al medirla solo descarta esa señal.
 
 ## Continuidad de la selección
 
 El historial privado `history.tsv` guarda fecha local, huella, racha de fallos y posibles bajas pendientes. La marca de acceso restringido interrumpe la racha. Una señal verificada vuelve a estar disponible y queda sin fallos pendientes. Una señal publicada con fallos se oculta al tercer día consecutivo, con un máximo de una falta por fecha. Las interrupciones de varios días rompen la racha. La ausencia en la fuente también cuenta como fallo. Si faltan huellas que deban conservarse, se recuperan sus entradas de la última lista publicada. Cuando la versión heredada carece de esas entradas, se mantiene el informe anterior.
 
-Si el conjunto propuesto disminuye más de un 10 %, se mantiene el informe anterior y se registran las bajas pendientes. El siguiente día debe confirmar esas bajas. Una selección vacía o una disminución superior al 50 % se rechazan incluso tras la confirmación. El [ADR 005](005-daily-publication.md) define la confirmación conjunta del historial, el informe y la lista, así como la reversión de una versión publicada.
+Si el conjunto propuesto disminuye más de un 10 %, se mantiene el informe anterior y se registran las bajas pendientes. El siguiente día debe confirmar esas bajas. Se admiten a la vez bajas nuevas mientras no superen ese mismo 10 %, para que el recambio diario no congele la lista. Una selección vacía o una disminución superior al 50 % se rechazan incluso tras la confirmación. El [ADR 005](005-daily-publication.md) define la confirmación conjunta del historial, el informe y la lista, así como la reversión de una versión publicada.
 
 ## Contrato con el televisor
 

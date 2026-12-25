@@ -9,15 +9,16 @@ from budget import BudgetExpired, require
 from daily_source import DailySource
 from decision import Decision
 from delivery import deliver, receipt
+from failure import code
 from history import History
-from live_check import WORKERS
+from media_request import WORKERS
 from publication import active, playlist_name, publish, selection
 from state_files import HISTORY, LEGACY_ENTRIES, REPORT, WriterBusy, replace_bytes
 from storage import Storage
 from validation import Validation
 
 LOCAL_TIME = ZoneInfo("America/Guayaquil")
-DAILY_HOUR = 19
+DAILY_HOUR = 20
 SENT = Path("delivered.txt")
 STATE = Path("status.txt")
 PENDING = "pending"
@@ -126,5 +127,5 @@ if __name__ == "__main__":
         if update(*sys.argv[1:]) == PENDING:
             sys.exit(os.EX_TEMPFAIL)
     except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as failure:
-        status(f"failed {type(failure).__name__}", REPORT.parent)
+        status(f"failed {code(failure)}", REPORT.parent)
         sys.exit(1)
